@@ -1,0 +1,4 @@
+interface:
+  display_name: "SKD Academic Overview"
+  short_description: "Read undergraduate plans, progress, courses, and exams."
+  default_prompt: "Use $skd-academic-overview to read my official undergraduate training plan and explain the requirements I have not completed."

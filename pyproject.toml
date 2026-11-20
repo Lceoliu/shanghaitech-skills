@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skd-login"
+version = "0.2.0"
+description = "ShanghaiTech CAS/EAMS login client with session persistence."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Lceoliu" }]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet :: WWW/HTTP :: Session",
+  "Typing :: Typed",
+]
+dependencies = [
+  "beautifulsoup4>=4.13",
+  "lxml>=5.0",
+  "pycryptodome>=3.20",
+  "requests>=2.32",
+]
+
+[project.optional-dependencies]
+accounts = [
+  "keyring>=25",
+]
+dev = [
+  "pytest>=8.0",
+]
+captcha = [
+  "ddddocr>=1.5",
+]
+components = [
+  "skd-login-components>=0.1.0",
+]
+full = [
+  "ddddocr>=1.5",
+  "skd-login-components>=0.1.0",
+]
+
+[project.urls]
+Repository = "https://github.com/Lceoliu/skd-login"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["skd_login*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [
+  "src",
+  "packages/skd-login-components/src",
+]
+markers = [
+  "integration: tests that require real SKD_USERNAME/SKD_PASSWORD credentials and network access",
+  "extras: mocked tests for non-core service components and campus feature modules",
+]

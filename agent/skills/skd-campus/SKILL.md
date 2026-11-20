@@ -1,0 +1,18 @@
+---
+name: skd-campus
+description: Route ShanghaiTech (上科大、上海科技大学) campus platform requests, including Blackboard/BB, Piazza, E云课堂/ecourse, 校邮、收发邮件, egate-new、形策、请假、预约, EAMS、成绩单、评教, CourseBench, Gradescope, OJ/Hydro, OpenSIST, OA 通讯录, and iTechX. Use this entry when the platform or cross-platform scope is unclear; do not use it for generic web browsing or to improvise unsupported integrations.
+---
+
+# 上科大校园平台入口
+
+1. 从用户的请求确定平台、课程和动作。只有现成平台能满足时直接使用其 Skill；遇到别名、入口更名、不确定是否已打包时运行：
+
+   ```text
+   python -X utf8 <本 Skill 目录>/scripts/route.py --platform "上科大 Blackboard"
+   python -X utf8 <本 Skill 目录>/scripts/route.py --list
+   ```
+
+2. 返回 `packaged` 时使用 `skill` 对应的已安装 Skill，只调用它声明的操作；没有安装它就说明缺少什么。返回 `planned` 或 `unsupported` 时说明当前覆盖缺口，不猜 URL、不去别的平台试账户，也不临时重写脚本。路由命令本身不访问网络。
+3. 同一门课综合 **EAMS** / **Blackboard** 时可用 `skd-course-hub`。 跨平台 DDL、作业总览或导出 ICS 用 `skd-deadlines`，有既有账号时直接 `--refresh`。形策、学生活动、请假和预约走 `skd-egate`；学期成绩、正式成绩单和评教任务走 `skd-academic-overview`。对“全部平台都查一下”这样的请求，把检查过、失败和未接入的平台分别列出，不能把局部结果称为全部。
+4. 公开平台查询不登录。IDS 和校邮、Hydro、Piazza、Gradescope 分开绑定；按本地档案自动复用，不再次问密码。OA 和 OpenSIST 的在线页面只复用各自正常浏览器会话。不要让用户在聊天里发送密码、验证码或 Cookie。未授权或登录失效就引导在本地完成相应平台的授权。
+5. 作业提交或回执用路由器的 `--action submit` 或 `--action receipt`。Blackboard、Gradescope、Hydro 走 `skd-assignment-submit`，E 云课堂走自己的提交步骤。先查再动。远端提交、上传、发信或开始有次数限制的测验，不属于路由器职责；只有目标平台 Skill 明确支持、课程规则允许且用户确认具体动作时才执行。

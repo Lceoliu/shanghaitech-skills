@@ -1,0 +1,4 @@
+interface:
+  display_name: "SKD Blackboard Content"
+  short_description: "Extract Blackboard text and download course attachments."
+  default_prompt: "Extract Blackboard course content or download section-scoped attachments, reuse one session, and save a manifest with local artifacts."

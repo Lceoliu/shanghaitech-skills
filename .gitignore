@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Secrets & local state
+*.env
+.env.*
+.local/
+*.secret
+*.log
+*.session.json
+session_state.json
+*.attempt.json
+
+# Generated local artifacts
+output/
+
+# IDE
+.idea/
+.vscode/
+*.swp

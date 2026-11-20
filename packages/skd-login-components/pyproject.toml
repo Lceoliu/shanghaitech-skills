@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skd-login-components"
+version = "0.1.0"
+description = "Optional ShanghaiTech campus service components for skd-login."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Lceoliu" }]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+dependencies = [
+  "beautifulsoup4>=4.13",
+  "lxml>=5.0",
+  "requests>=2.32",
+  "skd-login>=0.2.0",
+  "urllib3>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+browser = [
+  "playwright>=1.45",
+]
+full = [
+  "playwright>=1.45",
+]
+
+[project.urls]
+Repository = "https://github.com/Lceoliu/skd-login"
+
+[tool.setuptools.packages.find]
+where = ["src"]

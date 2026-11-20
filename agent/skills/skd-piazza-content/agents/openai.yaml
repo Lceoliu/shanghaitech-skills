@@ -1,0 +1,4 @@
+interface:
+  display_name: "SKD Piazza Content"
+  short_description: "Search Piazza posts and announcements as local text."
+  default_prompt: "Use $skd-piazza-content to export Piazza course posts for a topic and identify the relevant TA or instructor requirements."

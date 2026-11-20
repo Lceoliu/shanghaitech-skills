@@ -1,0 +1,4 @@
+interface:
+  display_name: "上科大 E云课堂"
+  short_description: "检查全部课程的作业和小测，生成练习答案，用户确认后提交"
+  default_prompt: "使用 $skd-ecourse 检查我的课程作业和练习小测，先报告待办，再准备需要我确认的提交内容。"

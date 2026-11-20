@@ -1,0 +1,4 @@
+interface:
+  display_name: "上科大校邮"
+  short_description: "只读搜索最近校邮并查看指定邮件。"
+  default_prompt: "用 $skd-campus-mail 搜索上科大校邮收件箱最近 50 封邮件的主题。"

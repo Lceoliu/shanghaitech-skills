@@ -1,0 +1,4 @@
+interface:
+  display_name: "iTechX 公开课程资料"
+  short_description: "Find public ShanghaiTech course materials on iTechX"
+  default_prompt: "用 $skd-itechx 找 CS100 的课程页和最新公开课件。"

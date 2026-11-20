@@ -1,0 +1,4 @@
+interface:
+  display_name: "SKD Course Hub"
+  short_description: "Connect one course across plans and teaching systems."
+  default_prompt: "Use $skd-course-hub to show what a course counts toward and collect its current schedule, exam, and teaching-platform context."

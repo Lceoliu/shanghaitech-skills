@@ -1,0 +1,4 @@
+interface:
+  display_name: "SKD CourseBench"
+  short_description: "Find ShanghaiTech courses and public student reviews."
+  default_prompt: "用 $skd-coursebench 查询 CS101 的课程信息和公开学生评价。"
