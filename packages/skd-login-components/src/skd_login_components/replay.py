@@ -376,22 +376,18 @@ def transcribe_audio(
                 import whisper  # noqa: F401
                 chosen = "whisper"
             except ImportError:
-                if os.environ.get("SKD_ASR_API_KEY") or os.environ.get("OPENAI_API_KEY"):
-                    chosen = "openai-api"
-                else:
-                    return {
-                        "available": False,
-                        "backend": "none",
-                        "audio_path": str(path.resolve()),
-                        "text": "",
-                        "segments": [],
-                        "markdown": "",
-                        "hint": (
-                            "未检测到本地 Whisper 或 ASR API Key。已保留音频文件，可选："
-                            "1) pip install faster-whisper；2) pip install openai-whisper；"
-                            "3) 设置 SKD_ASR_API_KEY（或 OPENAI_API_KEY）后使用 --asr-backend openai-api。"
-                        ),
-                    }
+                return {
+                    "available": False,
+                    "backend": "none",
+                    "audio_path": str(path.resolve()),
+                    "text": "",
+                    "segments": [],
+                    "markdown": "",
+                    "hint": (
+                        "未检测到本地 Whisper，已保留音频。可安装 faster-whisper 或 openai-whisper。"
+                        "仅在获准上传音频后，配置 SKD_ASR_API_KEY 并显式使用 --asr-backend openai-api。"
+                    ),
+                }
 
     if chosen == "faster-whisper":
         from faster_whisper import WhisperModel
@@ -429,10 +425,12 @@ def transcribe_audio(
         }
 
     if chosen == "openai-api":
-        api_key = os.environ.get("SKD_ASR_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        # A GenAI child process has a loopback-only OpenAI key; keep key and URL together.
+        prefix = "SKD_ASR" if os.getenv("SKD_ASR_API_KEY") or os.getenv("SKD_ASR_BASE_URL") else "OPENAI"
+        api_key = os.getenv(f"{prefix}_API_KEY")
         if not api_key:
-            raise RuntimeError("Missing SKD_ASR_API_KEY or OPENAI_API_KEY for openai-api ASR backend.")
-        base_url = (os.environ.get("SKD_ASR_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+            raise RuntimeError(f"Missing {prefix}_API_KEY for openai-api ASR backend.")
+        base_url = (os.getenv(f"{prefix}_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         model_name = model or os.environ.get("SKD_ASR_MODEL") or "whisper-1"
         endpoint = f"{base_url}/audio/transcriptions"
         headers = {"Authorization": f"Bearer {api_key}"}
@@ -711,8 +709,9 @@ class ElrcReplayClient:
             raw=data,
         )
 
-    def fetch_builtin_transcript(self, video_id: str) -> dict[str, Any]:
-        detail = self.get_video_detail(video_id)
+    def fetch_builtin_transcript(self, video_id: str, *, detail: ReplayVideoDetail | None = None) -> dict[str, Any]:
+        if detail is None:
+            detail = self.get_video_detail(video_id)
         vt_data: Any = []
         try:
             r_vt = self.session.get(
@@ -781,9 +780,12 @@ class ElrcReplayClient:
             "summary": summary_data,
         }
 
-    def ffmpeg_headers(self) -> dict[str, str]:
-        cookie_str = "; ".join(f"{c.name}={c.value}" for c in self.session.cookies if c.value)
+    def ffmpeg_headers(self, stream_url: str) -> dict[str, str]:
         headers = {"Referer": DEFAULT_REFERER}
+        if not stream_url.startswith(BASE_URL + "/"):
+            return headers
+        request = requests.Request("GET", stream_url).prepare()
+        cookie_str = requests.cookies.get_cookie_header(self.session.cookies, request)
         if cookie_str:
             headers["Cookie"] = cookie_str
         if self.token:
@@ -808,12 +810,16 @@ class ElrcReplayClient:
             ffmpeg_bin,
             stream_url,
             out,
-            headers=self.ffmpeg_headers(),
+            headers=self.ffmpeg_headers(stream_url),
             start=start,
             end=end,
             audio_only=audio_only,
         )
-        subprocess.run(cmd, check=True)
+        try:
+            subprocess.run(cmd, check=True)
+        except subprocess.CalledProcessError as error:
+            # CalledProcessError would expose the entire authenticated command line.
+            raise RuntimeError(f"ffmpeg exited with status {error.returncode}") from None
         return out
 
     def close(self) -> None:

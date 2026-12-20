@@ -43,9 +43,9 @@ python agent/skills/skd-replay/scripts/replay.py transcript --course-query "课�
 
 ## 无 ASR 依赖时的降级行为
 
-- `auto` 模式按 `faster-whisper` → `whisper` → `openai-api`（检测 `SKD_ASR_API_KEY` 或 `OPENAI_API_KEY`）顺序探测。
-- 如果本机既没有安装 Whisper 也没有配置 ASR API Key，**不会报错中断**：脚本会保留下载好的音频文件，在结果 JSON 中返回 `available: false`、`backend: "none"` 和安装提示。
-- 使用 `openai-api` 时，可选配置 `SKD_ASR_BASE_URL`（默认 `https://api.openai.com/v1`）和 `SKD_ASR_MODEL`（默认 `whisper-1`）；音频超过 20 MB 时会用 `ffmpeg` 自动按 10 分钟切片分段转写并合并时间戳。
+- `auto` 只探测本地 `faster-whisper` 和 `whisper`，即使已有 API Key 也不会上传音频。
+- 如果本机没有安装 Whisper，**不会报错中断**：脚本会保留下载好的音频文件，在结果 JSON 中返回 `available: false`、`backend: "none"` 和安装提示。
+- 获准上传音频后才可指定 `--asr-backend openai-api`。配置 `SKD_ASR_API_KEY`，可选配置 `SKD_ASR_BASE_URL`（默认 `https://api.openai.com/v1`）和 `SKD_ASR_MODEL`（默认 `whisper-1`）；音频超过 20 MB 时会用 `ffmpeg` 自动按 10 分钟切片分段转写并合并时间戳。
 - 下载和音频截取依赖系统可调用的 `ffmpeg`；如果只是查回放链接（`courses` / `sessions`）不需要 `ffmpeg`。
 
 ## 只读边界与隐私

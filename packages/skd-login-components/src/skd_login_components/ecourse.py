@@ -166,11 +166,13 @@ def summarize_watch_changes(
 ) -> dict[str, Any]:
     """Summarize semantic ecourse changes for read-only scheduled monitoring."""
     allowed = kinds or {"quiz", "homework", "bulletin"}
+    monitored = [item for item in current["items"] if item["kind"] in allowed]
     current_open_quizzes = [
-        item for item in current["items"]
+        item for item in monitored
         if item.get("kind") == "quiz" and item.get("availability") == "open"
     ]
     if previous is None:
+        quiz_summary = f"，当前开放小测 {len(current_open_quizzes)} 项" if "quiz" in allowed else ""
         return {
             "initialized": True,
             "has_changes": False,
@@ -180,10 +182,7 @@ def summarize_watch_changes(
             "new_homework": [],
             "new_bulletins": [],
             "current_open_quizzes": current_open_quizzes,
-            "summary": (
-                f"已初始化监测基线（共 {len(current['items'])} 项，"
-                f"当前开放小测 {len(current_open_quizzes)} 项）。"
-            ),
+            "summary": f"已初始化监测基线（共 {len(monitored)} 项{quiz_summary}）。",
         }
 
     diff = snapshot_changes(previous, current)

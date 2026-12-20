@@ -12,7 +12,7 @@ import requests
 from skd_login.core import SKDLoginClient
 from skd_login_components.ecourse import (
     BASE_URL, ConfirmationRequired, EcourseClient, homework_proposal,
-    quiz_proposal, snapshot_changes,
+    quiz_proposal, snapshot_changes, summarize_watch_changes,
 )
 from skd_login_components.ecourse_cli import main
 
@@ -361,6 +361,13 @@ def test_cli_members_by_query_and_ambiguous(capsys):
         assert main(["members", "--course-query", "CA101", "--role", "student"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["status"] == "ok" and out["members"][0]["name"] == "Alice"
+
+
+def test_watch_homework_only_does_not_report_open_quizzes():
+    snapshot = {"items": [{"kind": "quiz", "availability": "open"}]}
+    result = summarize_watch_changes(None, snapshot, kinds={"homework"})
+    assert result["current_open_quizzes"] == []
+    assert "小测" not in result["summary"]
 
 
 def test_cli_watch_initializes_then_detects_new_quiz_without_mutating(tmp_path, capsys):

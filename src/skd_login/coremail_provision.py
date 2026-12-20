@@ -101,7 +101,9 @@ def _resolve_webmail_account(web_profile: str, imap_profile: str) -> Account:
 
 def _is_logged_in_url(url: str) -> bool:
     lower = url.lower()
-    return "sid=" in lower and any(marker in lower for marker in ("main.jsp", "/js6/", "/xt/", "/coremail/xt"))
+    return lower.startswith(WEBMAIL_URL) and "sid=" in lower and any(
+        marker in lower for marker in ("main.jsp", "/js6/", "/xt/", "/coremail/xt")
+    )
 
 
 def _click_first_visible(page: Any, selectors: tuple[str, ...], timeout_ms: int = 4000) -> bool:
@@ -232,6 +234,8 @@ def provision_coremail_imap_password(
             context = browser.new_context()
             page = context.new_page()
             page.goto(WEBMAIL_URL, wait_until="domcontentloaded", timeout=30_000)
+            if not page.url.startswith(WEBMAIL_URL):
+                raise AccountError("未进入官方校邮页面，已停止自动填充。")
 
             # Auto-fill username and password from OS credential store
             try:
@@ -266,6 +270,8 @@ def provision_coremail_imap_password(
         finally:
             browser.close()
 
+    if not verify_imap_login(account.username, generated):
+        raise AccountError("IMAP 只读登录验证未通过，未修改本机账号档案。")
     saved = save_provisioned_imap_credentials(
         username=account.username,
         web_password=account.password,
@@ -273,9 +279,8 @@ def provision_coremail_imap_password(
         imap_profile=imap_profile,
         web_profile=web_profile,
     )
-    verified = verify_imap_login(account.username, generated)
     return {
-        "status": "ok" if verified else "saved_unverified",
+        "status": "ok",
         **saved,
-        "imap_verified": verified,
+        "imap_verified": True,
     }

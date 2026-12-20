@@ -5,13 +5,13 @@
 在仓库根目录执行，不需要任何真实账号或联网：
 
 ```powershell
-# 1. 校验 7 个必需文档、agent/README.md 和清单里的全部 19 个 Skill 结构
+# 1. 校验 7 个必需文档、agent/README.md 和清单里的全部 21 个 Skill 结构
 python agent/scripts/validate_skill_layout.py
 
 # 2. 仅跑 skd-login 登录核心测试
 pytest -q -m "not integration and not extras"
 
-# 3. 跑核心 + 组件 + skd-epan 的离线模拟测试
+# 3. 跑核心、组件、skd-epan 和 GenAI 的离线模拟测试（GenAI 需安装 .[genai]）
 pytest -q -m "not integration"
 
 # 4. 跑浏览器提交流程的 Node.js 离线测试

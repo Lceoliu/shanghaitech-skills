@@ -174,6 +174,24 @@ def main(argv: list[str] | None = None) -> int:
             _emit({"status": "not_found", "message": "Selected replay session has no published video streams."})
             return 3
         detail = client.get_video_detail(video.video_id)
+        builtin = None
+        if args.command == "transcript" and not args.force_asr:
+            builtin = client.fetch_builtin_transcript(video.video_id, detail=detail)
+        if builtin and builtin.get("available"):
+            _emit(
+                {
+                    "status": "ok",
+                    "course": resolved.to_dict(),
+                    "session_date": picked.week_date,
+                    "section": picked.section,
+                    "watch_url": picked.watch_url,
+                    "video": detail.to_dict(),
+                    "transcript": builtin,
+                },
+                args.output,
+            )
+            return 0
+
         if not detail.stream_url:
             raise RuntimeError(f"ELRC did not return a playable stream URL for video {video.video_id}.")
 
@@ -198,23 +216,6 @@ def main(argv: list[str] | None = None) -> int:
             })
             return 0
 
-        # transcript command
-        builtin = None if args.force_asr else client.fetch_builtin_transcript(video.video_id)
-        if builtin and builtin.get("available"):
-            _emit(
-                {
-                    "status": "ok",
-                    "course": resolved.to_dict(),
-                    "session_date": picked.week_date,
-                    "section": picked.section,
-                    "watch_url": picked.watch_url,
-                    "video": detail.to_dict(),
-                    "transcript": builtin,
-                },
-                args.output,
-            )
-            return 0
-
         audio_target = Path(args.audio_output) if args.audio_output else Path(f"{video.video_id}.mp3")
         out_audio = client.download_clip(
             detail.stream_url,
@@ -237,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
                 "section": picked.section,
                 "watch_url": picked.watch_url,
                 "video": detail.to_dict(),
-                "builtin_checked": True,
+                "builtin_checked": builtin is not None,
                 "builtin_available": False,
                 "transcript": asr,
             },

@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import runpy
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+import requests
 
 from skd_login_components.replay import (
     ElrcReplayClient,
@@ -91,13 +96,78 @@ def test_fetch_builtin_transcript_parses_segments():
     assert tr["keywords"] == "控制"
 
 
+def test_builtin_transcript_requires_no_playable_stream(monkeypatch, capsys):
+    client = MagicMock()
+    video = ReplayVideo("v1", "camera", "camera", "s1", None, None)
+    client.list_sessions.return_value = [ReplaySession("1", "周一", "2020-09-14", "1", "url", (video,))]
+    client.get_video_detail.return_value.stream_url = None
+    client.get_video_detail.return_value.to_dict.return_value = {}
+    client.fetch_builtin_transcript.return_value = {"available": True, "markdown": "fixture"}
+    monkeypatch.setattr("skd_login_components.replay.ElrcReplayClient", MagicMock(return_value=client))
+    monkeypatch.setattr("skd_login.core.SKDLoginClient", MagicMock())
+    cli = runpy.run_path(str(Path(__file__).parents[1] / "agent/skills/skd-replay/scripts/replay.py"))
+    assert cli["main"](["transcript", "--course-id", "1", "--record-id", "1", "--latest"]) == 0
+    assert json.loads(capsys.readouterr().out)["transcript"]["markdown"] == "fixture"
+    client.download_clip.assert_not_called()
+
+
 def test_transcribe_audio_none_and_auto_fallback(tmp_path: Path, monkeypatch):
     audio = tmp_path / "sample.mp3"
     audio.write_bytes(b"fake")
     res_none = transcribe_audio(audio, backend="none")
     assert res_none["available"] is False and res_none["backend"] == "none"
 
-    monkeypatch.delenv("SKD_ASR_API_KEY", raising=False)
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setitem(sys.modules, "faster_whisper", None)
+    monkeypatch.setitem(sys.modules, "whisper", None)
+    monkeypatch.setenv("OPENAI_API_KEY", "local-only")
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1")
+    post = MagicMock()
+    post.return_value.json.return_value = {"text": "fixture"}
+    monkeypatch.setattr(requests, "post", post)
     res_auto = transcribe_audio(audio, backend="auto")
-    assert "audio_path" in res_auto
+    post.assert_not_called()
+    assert res_auto["backend"] == "none" and Path(res_auto["audio_path"]) == audio
+
+
+def test_explicit_asr_keeps_endpoint_paired_with_key(tmp_path, monkeypatch):
+    audio = tmp_path / "sample.mp3"
+    audio.write_bytes(b"fake")
+    monkeypatch.delenv("SKD_ASR_API_KEY", raising=False)
+    monkeypatch.delenv("SKD_ASR_BASE_URL", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "local-only")
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1")
+    post = MagicMock()
+    post.return_value.json.return_value = {"text": "fixture"}
+    monkeypatch.setattr(requests, "post", post)
+    transcribe_audio(audio, backend="openai-api")
+    assert post.call_args.args[0] == "http://127.0.0.1:8080/v1/audio/transcriptions"
+    monkeypatch.setenv("SKD_ASR_BASE_URL", "https://speech.example/v1")
+    with pytest.raises(RuntimeError, match="SKD_ASR_API_KEY"):
+        transcribe_audio(audio, backend="openai-api")
+    monkeypatch.setenv("SKD_ASR_API_KEY", "speech-only")
+    assert transcribe_audio(audio, backend="openai-api")["text"] == "fixture"
+    assert post.call_args.args[0] == "https://speech.example/v1/audio/transcriptions"
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer speech-only"
+
+
+def test_download_clip_scopes_credentials_and_hides_command(tmp_path, monkeypatch):
+    session = requests.Session()
+    session.cookies.set("ids", "private", domain="ids.shanghaitech.edu.cn")
+    session.cookies.set("video", "fixture", domain="elrc.shanghaitech.edu.cn", path="/media")
+    client = ElrcReplayClient(MagicMock(), session=session)
+    client.token = "replay-token"
+    monkeypatch.setattr("shutil.which", lambda _: "ffmpeg")
+    run = MagicMock()
+    monkeypatch.setattr(subprocess, "run", run)
+    out = tmp_path / "clip.mp4"
+    client.download_clip("https://elrc.shanghaitech.edu.cn/media/one.mp4", out)
+    cmd = run.call_args.args[0]
+    headers = cmd[cmd.index("-headers") + 1]
+    assert "video=fixture" in headers and "replay-token" in headers and "ids=" not in headers
+    client.download_clip("https://cdn.example/one.mp4", out)
+    cmd = run.call_args.args[0]
+    assert "replay-token" not in str(cmd) and "Cookie:" not in str(cmd)
+    run.side_effect = subprocess.CalledProcessError(1, ["ffmpeg", "replay-token"])
+    with pytest.raises(RuntimeError, match="ffmpeg") as error:
+        client.download_clip("https://elrc.shanghaitech.edu.cn/media/one.mp4", out)
+    assert "replay-token" not in str(error.value)

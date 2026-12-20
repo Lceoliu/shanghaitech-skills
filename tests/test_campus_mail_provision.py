@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -68,6 +69,24 @@ def test_verify_imap_login(monkeypatch):
     assert coremail_provision.verify_imap_login("u@shanghaitech.edu.cn", "p") is True
     conn.login.assert_called_once_with("u@shanghaitech.edu.cn", "p")
     conn.select.assert_called_once_with("INBOX", readonly=True)
+
+
+@pytest.mark.parametrize("origin", [coremail_provision.WEBMAIL_URL, "https://unrelated.example/"])
+def test_setup_imap_keeps_accounts_on_failure(store, monkeypatch, origin):
+    accounts.save_account("campus-mail", "default", "student@shanghaitech.edu.cn", "original")
+    api = MagicMock()
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", api)
+    pw = api.sync_playwright.return_value.__enter__.return_value
+    page = pw.chromium.launch.return_value.new_context.return_value.new_page.return_value
+    page.url = origin + "js6/main.jsp?sid=fixture"
+    monkeypatch.setattr(coremail_provision, "_try_auto_generate_in_browser", lambda *_: "Imap16Char!Pass9")
+    monkeypatch.setattr(coremail_provision, "verify_imap_login", lambda *_: False)
+    with pytest.raises(accounts.AccountError, match="IMAP|校邮"):
+        coremail_provision.provision_coremail_imap_password()
+    if origin != coremail_provision.WEBMAIL_URL:
+        page.locator.assert_not_called()
+    assert accounts.get_account("campus-mail", "default").password == "original"
+    assert not accounts.is_configured("campus-mail-web", "default")
 
 
 def test_campus_mail_cli_setup_imap_wiring(monkeypatch, capsys):

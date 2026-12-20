@@ -8,6 +8,8 @@
 python -m pip install -e ".[accounts]" -e ./packages/skd-login-components -e ./packages/skd-epan
 ```
 
+使用 [GenAI 文本对话](../skills/skd-genai/SKILL.md) 时，把 `.[accounts]` 换成 `.[accounts,genai]`，默认使用本机 Chrome。校邮 `setup-imap` 另需 Chromium，见下文。
+
 如果只需要最小化的 CAS/EAMS 登录核心，不装校园服务组件和 EPAN：
 
 ```powershell
@@ -24,7 +26,7 @@ python -m pip install -e .
 - **语音转写（按需三选一）**：`skd-replay transcript` 会优先读网站内置转写和摘要，网站没有时才会下音频并调用转写。不装下面这些也能正常查回放链接和下载音频文件：
   1. 本地快速版：`python -m pip install faster-whisper`
   2. 原版 Whisper：`python -m pip install openai-whisper`
-  3. OpenAI 兼容接口：设置环境变量 `SKD_ASR_API_KEY`（或 `OPENAI_API_KEY`），必要时再设 `SKD_ASR_BASE_URL`（默认 `https://api.openai.com/v1`）和 `SKD_ASR_MODEL`（默认 `whisper-1`），然后传 `--asr-backend openai-api`。
+  3. OpenAI 兼容接口：仅在获准上传音频后显式传 `--asr-backend openai-api`。使用 `SKD_ASR_API_KEY` 和可选的 `SKD_ASR_BASE_URL`；两者都未设置时才用 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`。服务地址默认 `https://api.openai.com/v1`，`SKD_ASR_MODEL` 默认 `whisper-1`。GenAI 本机适配器不提供语音转写。
 
 - **校邮 `setup-imap` 辅助生成专用密码**：会打开可见浏览器窗口，需要安装 `playwright` 及 Chromium 浏览器（`python -m pip install playwright` 后执行 `playwright install chromium`）。
 
@@ -52,14 +54,14 @@ python -m skd_login.accounts setup
 
 `setup` 会依次引导你配两套账号：
 
-1. **IDS 统一身份认证（`ids/default`）**：EAMS 教务、Blackboard、E 云课堂、课程回放（ELRC）、EPAN 网盘、eGate、OA 全都用这一套。
+1. **IDS 统一身份认证（`ids/default`）**：EAMS 教务、Blackboard、E 云课堂、课程回放（ELRC）、EPAN 网盘、GenAI、eGate、OA 全都用这一套。
 2. **上科大校邮（`campus-mail/default`）**：只有校邮的网页/IMAP 密码跟 IDS 不同。可以直接填[学校 IMAP 手册](https://it.shanghaitech.edu.cn/2025/0619/c13047a1112015/page.htm)里生成的 16 位客户端专用密码；如果手头只有网页登录密码，也可以先填进去，然后跑下面这条命令辅助生成并保存 IMAP 专用密码：
 
 ```powershell
 python agent/skills/skd-campus-mail/scripts/campus_mail.py setup-imap
 ```
 
-`setup-imap` 会打开可见浏览器自动填入账号密码；如果弹出短信二次验证或验证码，只需你在浏览器窗口里手动完成。完成后脚本会把原网页密码备份到 `campus-mail-web`，把新生成的 16 位 IMAP 专用密码写入 `campus-mail`，并用只读方式验证一次 IMAP 登录。
+`setup-imap` 会打开可见浏览器自动填入账号密码；如果弹出短信二次验证或验证码，只需你在浏览器窗口里手动完成。脚本先用新密码只读验证 IMAP 登录。成功后才把原网页密码备份到 `campus-mail-web`，把新密码写入 `campus-mail`；失败则保持本机档案不变。
 
 如果暂时不想配校邮，可以直接回车跳过，或者加 `--skip-mail`：
 

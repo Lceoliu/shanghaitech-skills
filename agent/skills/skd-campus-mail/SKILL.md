@@ -20,7 +20,7 @@ python campus_mail.py --profile default setup-imap --web-profile default --label
 
   - 参数说明：全局 `--profile`（放在子命令前，默认 `default`）指定要写入 IMAP 专用密码的 `campus-mail` 档案；`--web-profile`（默认 `default`）指定读取网页密码的 `campus-mail-web` 档案（若不存在则回退读取 `campus-mail`）；`--label` 指定专用密码备注名（默认 `ShanghaiTechSkills`）；`--timeout` 指定等待登录和二次验证的秒数（默认 `180`）。
   - 执行流程：脚本会打开可见浏览器并自动填充官方登录页账号密码；**如果弹出短信二次验证（`FA_NEED_VERIFY_CELL`）或验证码，必须由本人在浏览器窗口手动完成，严禁绕过**。登录后脚本会自动尝试打开【设置 -> 安全设置 -> 客户端专用密码 -> 生成专用密码】；若未能自动提取到 16 位专用密码，会提示你在终端隐藏输入（`getpass`）。
-  - 保存与校验：原网页密码（若与专用密码不同）会备份到 `campus-mail-web`，新生成的 16 位 IMAP 专用密码写入 `campus-mail`（均存系统凭据库），并自动用只读方式验证一次 IMAP 登录。全部验证通过返回退出码 `0`，未通过返回 `1`。
+  - 校验与保存：先用新密码只读验证 IMAP 登录，通过后原网页密码（若与专用密码不同）会备份到 `campus-mail-web`，新生成的 16 位 IMAP 专用密码写入 `campus-mail`（均存系统凭据库）。成功返回退出码 `0`，验证失败返回 `1` 并保留原档案。
 
 ## 查询和附件
 
