@@ -42,9 +42,13 @@ captcha = [
 components = [
   "skd-login-components>=0.1.0",
 ]
+epan = [
+  "skd-epan>=0.2.0",
+]
 full = [
   "ddddocr>=1.5",
   "skd-login-components>=0.1.0",
+  "skd-epan>=0.2.0",
 ]
 
 [project.urls]
@@ -59,6 +63,7 @@ testpaths = ["tests"]
 pythonpath = [
   "src",
   "packages/skd-login-components/src",
+  "packages/skd-epan/src",
 ]
 markers = [
   "integration: tests that require real SKD_USERNAME/SKD_PASSWORD credentials and network access",

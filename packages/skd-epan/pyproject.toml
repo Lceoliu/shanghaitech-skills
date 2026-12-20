@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skd-epan"
+version = "0.2.0"
+description = "ShanghaiTech EPAN (Lenovo Filez) CLI, WebDAV drive mounter, and AI Agent Skill powered by skd-login CAS SSO."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Lceoliu" }]
+dependencies = [
+  "skd-login>=0.2.0",
+  "requests>=2.31",
+  "wsgidav>=4.3",
+  "cheroot>=10.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+skd-epan = "skd_epan.cli:main"
+epan = "skd_epan.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["skd_epan*"]

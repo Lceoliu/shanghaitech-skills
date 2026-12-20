@@ -18,14 +18,14 @@ def run(script: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
-def test_catalog_covers_the_twelve_agreed_platforms():
+def test_catalog_covers_all_thirteen_platforms():
     result = run(ROUTE, "--list")
     assert result.returncode == 0, result.stderr
     catalog = json.loads(result.stdout)
-    assert len(catalog) == 12
+    assert len(catalog) == 13
     assert {item["id"] for item in catalog} == {
         "blackboard", "piazza", "ecourse", "campus-mail", "egate", "eams",
-        "coursebench", "gradescope", "oj", "opensist", "oa", "itechx",
+        "coursebench", "gradescope", "oj", "opensist", "oa", "itechx", "epan",
     }
     for item in catalog:
         if item["status"] == "packaged":
@@ -48,6 +48,9 @@ def test_known_platform_aliases_dont_execute_tools():
         ("学期成绩", "eams", "packaged"),
         ("评教待办", "eams", "packaged"),
         ("作业总览", "deadlines", "packaged"),
+        ("EPAN", "epan", "packaged"),
+        ("上科大网盘", "epan", "packaged"),
+        ("https://epan.shanghaitech.edu.cn/v/list/self", "epan", "packaged"),
     ):
         result = run(ROUTE, "--platform", alias)
         assert result.returncode == 0, result.stderr

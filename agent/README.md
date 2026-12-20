@@ -1,40 +1,64 @@
-# 上科大 Skills
+# 上科大 Agent Pack
 
-厌倦了打开 Piazza 查看课程公告？想在 Blackboard 上快速找到作业和附件？想让 AI 直接帮你完成 E 云课堂的作业提交？想在一个地方就能查到上科大所有平台的课程信息？上科大 Skills 可以帮你实现这些。无需创造一个全新的兼容一切的平台，而是让 Agent 帮你处理繁琐的校园事务。查作业、查成绩、查课表、查考试、查公告、查讨论帖、查附件、查往期课件、查官方办事入口…… 你只需要说「查一下 E 云课堂最近的作业，完成并帮我提交」，AI 就能帮你完成。
+这个目录放的是给 AI Agent 用的 **19 个 Skills**、安装校验脚本和开发文档，运行时不会被 Python 包 import。
+
+所有平台、6 大功能分类以及仓库外旧项目的边界，直接看根目录的 [README.md](../README.md)。
 
 ## 安装
 
-把这句话发给 Agent：
+### 方式一：Skills CLI（推荐给 Codex）
+
+在仓库根目录执行（需要 Node.js 和 npm）：
+
+```powershell
+npx --yes skills add ./agent/skills --agent codex --skill "*" --yes
+```
+
+也可以把这句话直接发给 Agent 让它帮你跑：
 
 ```text
 请在本仓库根目录运行 npx --yes skills add ./agent/skills --agent codex --skill "*" --yes，把上科大 Skills 安装到当前项目，并按 agent/docs/install.md 准备缺少的运行依赖。
 ```
 
-装好后直接说「查上科大 Blackboard 的作业」，或用 `$skd-campus`。
+### 方式二：仓库自带安装脚本
 
-## 能查什么
+```powershell
+# 查看全部可安装的 Skill
+python agent/scripts/install_skills.py --list
 
-| 平台                                             | 内容                                       | 支持情况                         |
-| ------------------------------------------------ | ------------------------------------------ | -------------------------------- |
-| Blackboard | 作业说明、截止时间、附件、附件提交和回执 | 可查；提交走官网 |
-| Piazza | 课程公告、讨论帖 | 可查 |
-| E 云课堂 | 待交作业、个人提交记录、小测开放状态、附件 | 可查；确认后可提交 |
-| Gradescope | 作业、截止时间、列表状态、PDF／代码提交和回执 | 可查；提交走官网 |
-| EAMS | 课表、考试、培养方案、学期成绩和 GPA、评教待办、正式成绩单 | 成绩可查；评教与成绩单可走官网 |
-| egate-new | 办事入口、形策次数、已参加活动、请假/办件进度、讨论室空位与预约 | 次数和活动可查；个人办件与预约走网页 |
-| CourseBench | 课程、授课信息和评价 | 可查 |
-| iTechX | 往期课件和公开资料 | 可查 |
-| 上科大邮箱 | 搜邮件、下载附件、草稿、发信、回复、回复全部、转发、邮件管理 | 邮件助手可查可写；直连 IMAP 只读 |
-| Hydro OJ | 作业、训练列表、源码提交和新评测记录 | 可查；支持浏览器或兼容 HTTPS 实例脚本 |
-| OpenSIST                                         | 已有快照里的项目与匿名汇总；在线查走官网   | 真实快照项目查询实跑；官网待登录 |
-| OA                                               | 官方通讯录入口；按姓名和部门查已授权的 CSV | 网页实跑                         |
+# 安装到指定 Agent 目录（支持 codex / claude / cursor / antigravity）
+python agent/scripts/install_skills.py --target codex
+python agent/scripts/install_skills.py --target claude
+python agent/scripts/install_skills.py --target cursor
+python agent/scripts/install_skills.py --target antigravity
+```
 
-试试「刷新上科大作业总览，导出两周 ICS」或「查一下我这学期的形策次数」。校邮用已有邮件助手发信；没有助手也能用只读 IMAP。
+默认目标目录：
 
-IDS、校邮、Hydro、Piazza 和 Gradescope 分别在本地配置一次，密码进系统凭据库。Hydro 由课程档案指定 URL；OA 和 OpenSIST 在线查询用各自已登录的浏览器会话。见[首次配置](docs/install.md#首次配置账号)。
+- `codex`：`~/.agents/skills`
+- `claude`：`~/.claude/skills`
+- `cursor`：`~/.cursor/skills`
+- `antigravity`：`~/.gemini/antigravity/skills`
 
-## 开发
+装好之后，直接对 Agent 说「查一下 EAMS 这学期课表」「查 EPAN 里别人共享的课件」或者调用 `$skd-campus` 即可。
 
-各平台的用法在 [`skills/`](skills/) 下。接新站点时，先写可单独运行的查询脚本，再更新[平台清单](skills/skd-campus/references/platforms.json)。
+## 文档索引
 
-[开发文档](docs/architecture.md)
+- [安装与首次配置账号](docs/install.md)（重点看两套核心账密：`ids` 和 `campus-mail`）
+- [EPAN 网盘与挂盘实用手册](docs/epan-guide.md)
+- [仓库架构与依赖方向](docs/architecture.md)
+- [安全与凭据规则](docs/security.md)
+- [API 接口约定](docs/api-contracts.md)
+- [核心登录模块](docs/core-login.md)
+- [服务组件与 `skd-epan` 客户端](docs/components.md)
+- [测试与校验](docs/testing.md)
+
+## 新增或维护 Skill
+
+1. 平台路由清单在 [`skills/skd-campus/references/platforms.json`](skills/skd-campus/references/platforms.json)。
+2. 安装脚本和结构校验脚本都从这份清单读取 Skill 列表。
+3. 改完后跑一遍：
+
+```powershell
+python agent/scripts/validate_skill_layout.py
+```

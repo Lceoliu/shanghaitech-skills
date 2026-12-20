@@ -1,51 +1,38 @@
-# Architecture
+# 架构说明
 
-`skd-login` is split into two runtime packages and one agent pack.
+这个仓库由 **3 个 Python 运行时包** 和 **1 个 `agent/` 技能文档包** 组成。
 
-## Runtime Packages
+## 三个运行时包
 
-`skd-login` is the default package. It contains only:
+| 包名 | 源码位置 | 职责 |
+| --- | --- | --- |
+| `skd-login` | `src/skd_login/` | 最小登录核心：CAS/EAMS 登录、会话持久化、系统凭据库配置工具（`skd_login.accounts`）、验证码钩子、线程安全封装 |
+| `skd-login-components` | `packages/skd-login-components/` | 校园服务适配器：EAMS 课表/考试/培养方案/成绩与评教、Blackboard、E 云课堂、Gradescope、统一 DDL 与 ICS 导出、eGate 服务目录、学生信息、假期登记、旧版 eGate |
+| `skd-epan` | `packages/skd-epan/` | EPAN（Lenovo Filez）网盘工具：复用 `skd-login` CAS SSO，提供 `skd-epan` / `epan` CLI、单向 `sync`、30 天历史版本、本地 WebDAV 桥接与 Windows 挂盘 |
 
-- CAS/EAMS login
-- session persistence
-- credential loading and validation
-- captcha hooks
-- thread-safe client wrapper
+## `agent/` 目录（运行时不 import）
 
-`skd-login-components` is optional. It contains campus service clients:
+`agent/` 下面放的是面向 AI Agent 的内容和配套脚本：
 
-- EAMS course timetable, exams, catalog
-- Blackboard courses, files, and deadlines
-- Gradescope assignments and deadlines
-- egate-new portal service catalog
-- student profile, holiday registration, legacy egate
+- `agent/docs/`：使用说明、安全规则、接口约定、测试方式和 EPAN 手册。
+- `agent/skills/`：19 个可安装的 Skill 目录（含 4 个通用入口、13 个平台 Skill、2 个底层开发 Skill）。
+- `agent/scripts/`：`install_skills.py`（安装 Skill）和 `validate_skill_layout.py`（校验文档与清单结构）。
 
-## Agent Pack
+## `skd-campus` 清单路由
 
-`agent/` is not imported at runtime. It contains:
+统一入口 `skd-campus` 依据 [`agent/skills/skd-campus/references/platforms.json`](../skills/skd-campus/references/platforms.json) 做路由：
 
-- `agent/docs`: contracts and operational guidance
-- `agent/skills`: installable skill directories
-- `agent/scripts`: skill installation and validation helpers
+- 清单记录每个平台的 `id`、`name`、`aliases`、鉴权模式（`ids` / `account` / `site_account` / `public` / `public_or_ids`）、对应 `skill` 和读写范围（以及可选的 `submission_skill`）。
+- 路由器只返回元数据，本身不打开网页、不碰凭据、不执行业务操作。
+- `install_skills.py` 和 `validate_skill_layout.py` 也读取同一份 `platforms.json`，保证清单、可安装 Skill 和文档结构保持一致。
 
-The ShanghaiTech entrypoint is `skd-campus`. Its manifest maps school/platform
-aliases to platform IDs, authentication mode, and an installed Skill or
-explicit `planned` status. The router returns metadata only; it does not open
-sites, use credentials, or perform any requested action. The installer reads
-the same manifest, so planned entries are discoverable without installing
-placeholder skills.
-
-Keep each site's session and execution logic in its own adapter. Extend the
-core only for campus authentication; external public sites or separate
-accounts must not import or reuse IDS credentials. See the
-[Agent Pack README](../README.md) for the supported operations.
-
-## Dependency Direction
+## 依赖方向
 
 ```text
-agent docs/skills -> skd-login or skd-login-components
-skd-login-components -> skd-login
-skd-login -> no component imports
+agent/docs & agent/skills  -->  skd-login / skd-login-components / skd-epan
+skd-login-components       -->  skd-login
+skd-epan                   -->  skd-login
+skd-login                  -->  不依赖任何上层包
 ```
 
-The core package must never import `skd_login_components`.
+`skd-login` 严禁 import `skd_login_components` 或 `skd_epan`。每个校外站点或独立账号平台的会话逻辑都放在各自适配器里，不往 `skd-login` 核心塞业务逻辑。

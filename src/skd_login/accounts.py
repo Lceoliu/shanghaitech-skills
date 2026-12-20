@@ -39,19 +39,21 @@ class Account:
     password: str = field(repr=False)
 
 
+def _accounts_root() -> Path:
+    location = os.environ.get("SKD_ACCOUNTS_DIR")
+    if location:
+        return Path(location).expanduser()
+    if sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "ShanghaiTechSkills" / "accounts"
+    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "shanghaitech-skills" / "accounts"
+
+
 def _profile_path(provider: str, profile: str) -> Path:
     if provider not in ENDPOINTS:
         raise AccountError(f"Unknown account provider: {provider}")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}", profile):
         raise AccountError("A profile alias must be 1–40 letters, digits, underscores or hyphens.")
-    location = os.environ.get("SKD_ACCOUNTS_DIR")
-    if location:
-        home = Path(location).expanduser()
-    elif sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
-        home = Path(os.environ["LOCALAPPDATA"]) / "ShanghaiTechSkills" / "accounts"
-    else:
-        home = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "shanghaitech-skills" / "accounts"
-    return home / provider / (profile.lower() + ".json")
+    return _accounts_root() / provider / (profile.lower() + ".json")
 
 
 def is_configured(provider: str, profile: str = "default") -> bool:
@@ -144,9 +146,94 @@ def forget_account(provider: str, profile: str = "default") -> None:
     _profile_path(provider, profile).unlink()
 
 
+def list_configured_accounts() -> list[dict[str, object]]:
+    """Return metadata and secret-presence flags for all configured account profiles."""
+    root = _accounts_root()
+    try:
+        store = _backend()
+    except AccountError:
+        store = None
+
+    records: list[dict[str, object]] = []
+    for provider in ENDPOINTS:
+        provider_dir = root / provider
+        if not provider_dir.is_dir():
+            continue
+        for path in sorted(provider_dir.glob("*.json")):
+            profile = path.stem.lower()
+            try:
+                metadata = json.loads(path.read_text(encoding="utf-8"))
+                username = str(metadata["username"])
+                base_url = _endpoint(provider, metadata["base_url"])
+            except (OSError, KeyError, TypeError, ValueError, AccountError):
+                continue
+            has_secret = False
+            if store is not None:
+                try:
+                    has_secret = bool(store.get_password(_service(provider, profile, base_url), username))
+                except (AccountError, RuntimeError, OSError):
+                    has_secret = False
+            records.append(
+                {
+                    "provider": provider,
+                    "profile": profile,
+                    "username": username,
+                    "base_url": base_url,
+                    "has_secret": has_secret,
+                }
+            )
+    records.sort(key=lambda item: (str(item["provider"]), str(item["profile"])))
+    return records
+
+
+def run_setup(
+    *,
+    input_fn=input,
+    secret_fn=getpass.getpass,
+    print_fn=print,
+    skip_mail: bool = False,
+) -> list[str]:
+    """Interactively configure the two primary credential pairs (IDS and campus mail)."""
+    _backend()
+    saved: list[str] = []
+
+    print_fn("=== 第一步：配置 IDS 统一身份认证 ===")
+    print_fn("用于 EAMS 教务、Blackboard、E 云课堂、EPAN 网盘、eGate、OA。")
+    ids_exists = is_configured("ids", "default")
+    if ids_exists:
+        print_fn("检测到已存在 ids/default，直接回车将保留现有配置。")
+    username = input_fn("IDS 学号: ").strip()
+    if username:
+        password = secret_fn("IDS 密码 (不显示): ")
+        save_account("ids", "default", username, password)
+        saved.append("ids/default")
+    elif not ids_exists:
+        print_fn("已跳过 IDS 配置（后续可重新运行 setup）。")
+
+    if not skip_mail:
+        print_fn("")
+        print_fn("=== 第二步：配置上科大校邮 ===")
+        print_fn("仅校邮使用独立密码（IMAP 客户端专用密码或邮箱账号密码），其余校内平台均复用 IDS。")
+        if is_configured("campus-mail", "default"):
+            print_fn("检测到已存在 campus-mail/default，直接回车将保留现有配置。")
+        mail_user = input_fn("校邮账号 (回车跳过/保留现有): ").strip()
+        if mail_user:
+            mail_pass = secret_fn("校邮密码 (不显示): ")
+            save_account("campus-mail", "default", mail_user, mail_pass)
+            saved.append("campus-mail/default")
+        else:
+            print_fn("已跳过/保留校邮配置。")
+
+    return saved
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    setup_parser = commands.add_parser("setup", help="Configure the two core credentials (IDS and campus mail)")
+    setup_parser.add_argument("--skip-mail", action="store_true", help="Only configure IDS")
+    status_parser = commands.add_parser("status", help="List configured account profiles without revealing secrets")
+    status_parser.add_argument("--json", action="store_true", help="Print status as JSON")
     for action in ("configure", "check", "forget"):
         sub = commands.add_parser(action)
         sub.add_argument("provider", choices=ENDPOINTS)
@@ -155,6 +242,24 @@ def main() -> int:
             sub.add_argument("--url", help="Only for a Hydro instance")
     args = parser.parse_args()
     try:
+        if args.command == "setup":
+            if not (sys.stdin.isatty() and sys.stderr.isatty()):
+                raise AccountError("Run setup in an interactive local terminal. Do not send passwords in chat or pipes.")
+            saved = run_setup(skip_mail=args.skip_mail)
+            print(f"Configured: {', '.join(saved)}" if saved else "No accounts changed.")
+            return 0
+        if args.command == "status":
+            records = list_configured_accounts()
+            if args.json:
+                print(json.dumps(records, ensure_ascii=False, indent=2))
+            elif not records:
+                print("No accounts configured. Run: python -m skd_login.accounts setup")
+            else:
+                print(f"{'PROVIDER':<14} {'PROFILE':<12} {'USERNAME':<24} {'SECRET':<8} ENDPOINT")
+                for row in records:
+                    secret_state = "ok" if row["has_secret"] else "missing"
+                    print(f"{row['provider']:<14} {row['profile']:<12} {row['username']:<24} {secret_state:<8} {row['base_url']}")
+            return 0
         if args.command == "configure":
             _profile_path(args.provider, args.profile)
             _endpoint(args.provider, args.url)

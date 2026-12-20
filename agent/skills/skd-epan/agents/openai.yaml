@@ -1,0 +1,4 @@
+interface:
+  display_name: "SKD EPAN"
+  short_description: "Connect, search, sync, and mount ShanghaiTech EPAN cloud drive via CLI."
+  default_prompt: "Use $skd-epan to inspect, search, transfer, sync, or mount files on ShanghaiTech EPAN."

@@ -16,6 +16,7 @@ TARGET_DIRS = {
     "codex": Path.home() / ".agents" / "skills",
     "claude": Path.home() / ".claude" / "skills",
     "cursor": Path.home() / ".cursor" / "skills",
+    "antigravity": Path.home() / ".gemini" / "antigravity" / "skills",
 }
 
 

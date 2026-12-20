@@ -85,3 +85,63 @@ def test_forget_only_removes_requested_binding(store):
     assert accounts.is_configured("ids")
     assert not accounts.is_configured("campus-mail")
     assert len(store.secrets) == 1
+
+
+def test_run_setup_saves_both_and_can_skip_mail(store):
+    inputs = iter(["2023000001", "2023000001@shanghaitech.edu.cn"])
+    secrets = iter(["ids-secret-fake", "mail-secret-fake"])
+    messages = []
+    saved = accounts.run_setup(
+        input_fn=lambda _: next(inputs),
+        secret_fn=lambda _: next(secrets),
+        print_fn=messages.append,
+    )
+    assert saved == ["ids/default", "campus-mail/default"]
+    assert accounts.get_account("ids", "default").username == "2023000001"
+    assert accounts.get_account("ids", "default").password == "ids-secret-fake"
+    assert accounts.get_account("campus-mail", "default").username == "2023000001@shanghaitech.edu.cn"
+    assert accounts.get_account("campus-mail", "default").password == "mail-secret-fake"
+
+    # Second run with empty inputs preserves existing IDS and skips mail cleanly
+    empty_inputs = iter(["", ""])
+    saved_second = accounts.run_setup(
+        input_fn=lambda _: next(empty_inputs),
+        secret_fn=lambda _: pytest.fail("secret prompt should not run when username is empty"),
+        print_fn=messages.append,
+    )
+    assert saved_second == []
+    assert accounts.get_account("ids", "default").password == "ids-secret-fake"
+    assert accounts.get_account("campus-mail", "default").password == "mail-secret-fake"
+
+
+def test_list_configured_accounts_and_status_cli_never_leak_secrets(store, monkeypatch, capsys):
+    accounts.save_account("ids", "default", "2023000001", "super-secret-ids")
+    accounts.save_account("campus-mail", "default", "user@shanghaitech.edu.cn", "super-secret-mail")
+    rows = accounts.list_configured_accounts()
+    assert len(rows) == 2
+    assert rows[0]["provider"] == "campus-mail"
+    assert rows[0]["has_secret"] is True
+    assert rows[1]["provider"] == "ids"
+    assert rows[1]["has_secret"] is True
+
+    monkeypatch.setattr("sys.argv", ["accounts", "status", "--json"])
+    assert accounts.main() == 0
+    out = capsys.readouterr().out
+    assert "super-secret-ids" not in out
+    assert "super-secret-mail" not in out
+    parsed = json.loads(out)
+    assert {item["provider"] for item in parsed} == {"ids", "campus-mail"}
+    assert all("password" not in item for item in parsed)
+
+
+def test_list_configured_accounts_resilient_when_vault_unavailable(store, monkeypatch):
+    accounts.save_account("ids", "default", "2023000001", "ids-secret-fake")
+
+    def _unavailable():
+        raise accounts.AccountError("unavailable")
+
+    monkeypatch.setattr(accounts, "_backend", _unavailable)
+    rows = accounts.list_configured_accounts()
+    assert len(rows) == 1
+    assert rows[0]["provider"] == "ids"
+    assert rows[0]["has_secret"] is False
