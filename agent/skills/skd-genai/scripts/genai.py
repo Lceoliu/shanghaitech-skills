@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
 from contextlib import closing
 from urllib.parse import urlsplit
 
@@ -61,7 +62,7 @@ def models(page, requested=None):
     }
 
 
-def send_turn(page, prompt, model, turn):
+def prepare_turn(page, prompt, model, turn, files=()):
     if not prompt.strip():
         raise ValueError("问题不能为空。")
     history = page.locator(HISTORY)
@@ -75,17 +76,62 @@ def send_turn(page, prompt, model, turn):
         or editor.input_value()
     ):
         raise RuntimeError("站点、模型或对话内容已变化，未发送本轮问题。")
+    for file in files:
+        with page.expect_response(
+            lambda r: r.url.split("?")[0] == ORIGIN + "/htk/chat/upload/chat/file"
+            and r.request.method == "POST"
+        ) as upload:
+            page.locator('input[type=file][accept*=".txt"]').set_input_files(file)
+        if not upload.value.ok or not upload.value.json().get("success"):
+            raise RuntimeError("官网未接受附件，未发送问题。")
+        page.locator("main .xiawendw").get_by_text(file["name"], exact=True).first.wait_for()
     editor.fill(prompt)
     if editor.input_value() != prompt:
         raise RuntimeError("输入框内容与问题不一致，未发送。")
-    editor.press("Enter")
-    reply = replies.nth(turn)
+    return editor
+
+
+def send_turn(page, prompt, model, turn, files=()):
+    prepare_turn(page, prompt, model, turn, files).press("Enter")
+    reply = page.locator(HISTORY + " .chat-message.assistant").nth(turn)
     # The guide repeats both sides. Read only the new assistant bubble.
     reply.locator(".msg-actions .anticon-copy").wait_for(state="attached", timeout=180_000)
     answer = reply.locator(".msg-text .markdown-renderer").inner_text().strip()
     if not answer:
         raise RuntimeError("未读到完整回复，请在官网核对本轮记录，勿直接重发。")
     return {"turn": turn + 1, "model": model, "answer": answer}
+
+
+def stream_reply(page, model, prompt, files=()):
+    """Forward the official page's answer deltas, never its reasoning or auth data."""
+    page.goto(ORIGIN + "/dialogue", wait_until="domcontentloaded")
+    page.get_by_placeholder("请输入对话内容").wait_for()
+    models(page, model)
+    editor = prepare_turn(page, prompt, model, 0, files)
+    page.evaluate(Path(__file__).with_name("answer_stream.js").read_text(encoding="utf-8"))
+    editor.press("Enter")
+    pending = ""
+    while True:
+        piece = page.evaluate("() => window.skdReadAnswer()")
+        if piece is None:
+            raise RuntimeError("官网在结束事件前断开，请检查会话。")
+        pending += piece
+        while "\n" in pending:
+            line, pending = pending.split("\n", 1)
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                return
+            event = json.loads(data)
+            if event.get("error"):
+                raise RuntimeError("上游模型返回错误。")
+            for choice in event.get("choices", []):
+                content = choice.get("delta", {}).get("content")
+                if content:
+                    yield content
+                if choice.get("finish_reason") == "stop":
+                    return
 
 
 def main():
@@ -97,10 +143,15 @@ def main():
     chat = commands.add_parser("chat", help="按顺序在同一新会话中提问")
     chat.add_argument("--model", required=True)
     chat.add_argument("--send", required=True, action="store_true", help="确认发送，可能消耗校内额度")
+    chat.add_argument("--file", action="append", type=Path, help="上传到首轮消息的文档，可重复")
     source = chat.add_mutually_exclusive_group(required=True)
     source.add_argument("--prompt", action="append", help="可重复；用 - 从标准输入读取一条完整问题")
     source.add_argument("--interactive", action="store_true", help="逐行提问，空行或 EOF 结束")
     args = parser.parse_args()
+    files = []
+    if args.command == "chat" and args.file:
+        from dialogue import attachment
+        files = [attachment(path.name, path.read_bytes()) for path in args.file]
     if args.command == "chat" and args.prompt:
         if args.prompt.count("-") > 1:
             parser.error("标准输入只能读取一次")
@@ -129,7 +180,7 @@ def main():
                     print(info["notice"], file=sys.stderr, flush=True)
                     prompts = iter(lambda: sys.stdin.readline().strip(), "")
                 for i, question in enumerate(prompts):
-                    result = send_turn(page, question, args.model, i)
+                    result = send_turn(page, question, args.model, i, files if i == 0 else ())
                     print(json.dumps(result, ensure_ascii=False), flush=True)
     except (Error, requests.RequestException) as exc:
         # Browser/network exceptions may include the private SSO return URL.

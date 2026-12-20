@@ -49,10 +49,15 @@ python agent/scripts/install_skills.py --target codex
 
 ```powershell
 python -m pip install -e ".[accounts,genai]"
+python agent/skills/skd-genai/scripts/openai_api.py --codex
+
+# 其他使用 OpenAI SDK 的 Agent 则运行：
 python agent/skills/skd-genai/scripts/openai_api.py --run python my_agent.py
 ```
 
-把 `python my_agent.py` 换成你的 Agent 启动命令。它会收到本机地址、临时密钥和默认模型 `DeepSeek-V4.1-Flash`。支持 [OpenAI Chat Completions 文本接口](agent/docs/api-contracts.md#genai)，不需要把学校密码交给 Agent。
+两种启动方式选一种。`--codex` 使用已安装的 Codex CLI，只对本次进程指定本机 Responses 服务，不改全局配置。`--run` 后面跟你的 Agent 启动命令。默认只开放 `DeepSeek-V4.1-Flash`。支持[增量输出、工具往返、文档上传与 OpenAI SDK](agent/docs/api-contracts.md#genai)。
+
+Agent 的指令、对话、工具描述和工具返回内容也会进入学校网页会话。只在允许把相关内容发给所选模型的目录里使用。工具执行与审批仍由 Agent 负责。
 
 ## 完整功能总表
 
@@ -95,7 +100,7 @@ python agent/skills/skd-genai/scripts/openai_api.py --run python my_agent.py
 
 | 功能 | Skill | 能做什么 | 使用说明 |
 | --- | --- | --- | --- |
-| GenAI 文本对话 | [`skd-genai`](agent/skills/skd-genai/SKILL.md) | 查模型、指定模型提问、连续追问，或给本机 Agent 提供 OpenAI 兼容文本接口 | 复用 IDS，另装 GenAI 依赖；部分模型会扣额度或将数据送出校外 |
+| GenAI 对话与 Agent | [`skd-genai`](agent/skills/skd-genai/SKILL.md) | 查模型、连续追问、上传文档、流式调用 Chat Completions 和 Responses，接入 Codex CLI | 复用 IDS，另装 GenAI 依赖；部分模型会扣额度或将数据送出校外 |
 | 上科大校邮 | [`skd-campus-mail`](agent/skills/skd-campus-mail/SKILL.md) | 搜邮件、看正文/收件人/附件列表；绑定 `edge-email` 后可下载附件、起草、回复、回复全部、转发、发信、打标签和移动 | 没绑 `edge-email` 时走官方只读 IMAP |
 | eGate 服务大厅与活动 | [`skd-egate`](agent/skills/skd-egate/SKILL.md) | 查服务目录与官方入口、形策本学期与累计次数、已参加活动；提供请假/办件进度与图书馆讨论室预约网页指引 | 请假审批和讨论室预约走登录后网页，不代办 |
 | OA 通讯录 | [`skd-oa`](agent/skills/skd-oa/SKILL.md) | 按姓名和部门查办公联系方式 | 走浏览器会话或指定的授权 CSV，不含审批 |

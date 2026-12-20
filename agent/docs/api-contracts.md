@@ -46,8 +46,39 @@ print(reply.choices[0].message.content)
 
 - **允许的模型**：默认只放行 `DeepSeek-V4.1-Flash`。用 `--model "模型名"` 指定，可重复；`--all-models` 开放官网当次列出的全部模型。放在 `--run` 前。切换前先核对官网说明和数据出校范围。服务不会用其他模型替补。
 - **本机接入**：`--run` 在随机回环端口启动，临时密钥仅传给子进程，程序退出即关闭。独立运行时先在本机给服务进程设置 `SKD_GENAI_KEY`（随机 URL 安全字符，至少 24 位），客户端把同一密钥设为 `OPENAI_API_KEY`，`OPENAI_BASE_URL=http://127.0.0.1:8765/v1`。可用 `--port` 改端口。
-- **接口**：`GET /v1/models`、`GET /v1/models/{id}`、`POST /v1/chat/completions`，均需 Bearer 认证。请求使用 `model`、`messages`、可选 `stream`，一次生成一个答案。支持纯文本或 text 内容块。每次请求独立，历史由调用者随请求传入；角色作为文本上下文一次发给网页，不具有原生 system 权限。
-- **返回**：普通 JSON 或完整答案就绪后发送的 SSE 事件，以 `[DONE]` 收尾。不提供逐 token 输出、用量计数、采样控制、工具调用或 Responses API。鉴权失败返回 401，模型未开放返回 404，不支持的参数返回 400，网页失败返回 502。先核对官网记录，避免重试造成重复计费。
+- **Codex**：`python agent/skills/skd-genai/scripts/openai_api.py --codex`。也可在 `--codex` 后加 `exec --ephemeral -s read-only "问题"`。临时 provider 使用 Responses HTTP SSE，不写全局配置。未知模型元数据警告不表示调用失败。沙箱和工具审批由 Codex 管理；交互式批准不可用时，不自动改权限。
+
+| 接口 | 约定 |
+| --- | --- |
+| `GET /v1/models`、`GET /v1/models/{id}` | 返回当次允许使用的模型。所有端点需要 Bearer 认证。 |
+| `POST /v1/chat/completions` | `messages` 接受文本、`file` 块和工具历史；`stream=true` 输出增量，以 `[DONE]` 结束。 |
+| `POST /v1/responses` | `input` 接受字符串、消息、函数调用和结果；可用 `instructions`、`previous_response_id`、`store`、`stream`。SSE 依次返回创建、内容增量和结束事件。 |
+| `GET/DELETE /v1/responses/{id}` | 默认在内存保留最近 32 份响应与文本历史，`store=false` 不留。 |
+| `POST/GET /v1/files`、`GET/DELETE /v1/files/{id}`、`GET /v1/files/{id}/content` | multipart 文件先存本机内存；用 `file_id` 引用时才通过官网上传。单文件 10 MiB，合计 64 MiB。支持 PDF、DOCX、TXT、CSV、XLS(X)、PPT(X)、HTML、Markdown、JSON、log。 |
+
+流式读文件（只使用你确认允许发送的文档）：
+
+```python
+with open("notes.txt", "rb") as f:
+    doc = client.files.create(file=f, purpose="user_data")
+try:
+    with client.responses.stream(
+        model=os.environ["OPENAI_MODEL"], store=False,
+        input=[{"role": "user", "content": [
+            {"type": "input_file", "file_id": doc.id},
+            {"type": "input_text", "text": "概括讲义的三个要点。"},
+        ]}],
+    ) as stream:
+        for event in stream:
+            if event.type == "response.output_text.delta":
+                print(event.delta, end="", flush=True)
+finally:
+    client.files.delete(doc.id)
+```
+
+**工具往返**：支持 `function` 和命名空间中的函数、`tool_choice`、`parallel_tool_calls`。模型按约定生成 JSON，适配器按白名单与 JSON Schema 校验后再发出调用，因此不会提前执行未完成的参数。函数由客户端执行，不由适配器运行。Responses 把结果以 `{"type":"function_call_output","call_id":call.call_id,"output":"..."}` 放入下一次 `input`，同时传 `previous_response_id` 或完整历史。Chat 则追加带 `tool_calls` 的 assistant 消息及对应的 `role=tool` 消息。
+
+**范围**：增量来自官网对话本身，不切分成品回复。每个 API 请求使用独立网页对话，角色、工具说明及历史都作为文本上下文传递，不具备原生 system 权限。客户端要自行控制敏感内容、授权和工具执行。既往附件不自动重传，续问要再读原文时需重新引用。删除本机文件或响应不影响学校记录。没有内置联网搜索、自由格式自定义工具、图像输入、精确用量或采样控制。中断时请先核对官网记录。
 
 ## EPAN 网盘包：`skd-epan`
 

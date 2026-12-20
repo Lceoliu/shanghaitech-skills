@@ -88,8 +88,8 @@ def test_model_selection_and_sequential_chat_offline(monkeypatch, capsys):
     original = genai["send_turn"]
     prompts = ["17 × 23 = ?", "再加 9"]
 
-    def verify_input(page, question, model, turn):
-        result = original(page, question, model, turn)
+    def verify_input(page, question, model, turn, files):
+        result = original(page, question, model, turn, files)
         assert page.locator(".chat-message.user").all_text_contents() == prompts[:turn + 1]
         with pytest.raises(RuntimeError, match="未发送"):
             original(page, question, model, turn)
@@ -108,7 +108,7 @@ def test_model_selection_and_sequential_chat_offline(monkeypatch, capsys):
 
 def test_local_openai_chat_protocol(monkeypatch):
     pytest.importorskip("flask")
-    pytest.importorskip("pydantic", minversion="2.5")
+    pytest.importorskip("jsonschema")
     pytest.importorskip("playwright.sync_api")
     monkeypatch.syspath_prepend(str(SCRIPT.parent))
     api = runpy.run_path(str(SCRIPT.with_name("openai_api.py")))
@@ -120,7 +120,7 @@ def test_local_openai_chat_protocol(monkeypatch):
     assert client.post(path, json=data).status_code == 401
     assert client.get("/v1/models", headers=auth).json["data"][0]["id"] == "A"
     assert client.post(path, headers=auth, json={**data, "model": "B"}).status_code == 404
-    assert client.post(path, headers=auth, json={**data, "tools": []}).status_code == 400
+    assert client.post(path, headers=auth, json={**data, "tools": [{"type": "unsupported"}]}).status_code == 400
     generate.assert_not_called()
     reply = client.post(path, headers=auth, json=data).json
     assert reply["choices"][0]["message"]["content"] == "391"

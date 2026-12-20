@@ -39,7 +39,7 @@ dev = [
 genai = [
   "playwright>=1.49",
   "Flask>=3.0",
-  "pydantic>=2.5",
+  "jsonschema>=4.20",
 ]
 captcha = [
   "ddddocr>=1.5",
