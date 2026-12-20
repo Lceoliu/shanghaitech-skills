@@ -18,6 +18,16 @@ python -m pip install -e .
 
 装完之后，`skd-epan`（短别名 `epan`）CLI 会自动进你的 Python 脚本目录。
 
+### 可选依赖：课程回放截取与语音转写（`skd-replay`）
+
+- **`ffmpeg`**：按时间区间截取回放视频或提取紧凑音频（16kHz 单声道 MP3）时需要系统里能调用 `ffmpeg`。
+- **语音转写（按需三选一）**：`skd-replay transcript` 会优先读网站内置转写和摘要，网站没有时才会下音频并调用转写。不装下面这些也能正常查回放链接和下载音频文件：
+  1. 本地快速版：`python -m pip install faster-whisper`
+  2. 原版 Whisper：`python -m pip install openai-whisper`
+  3. OpenAI 兼容接口：设置环境变量 `SKD_ASR_API_KEY`（或 `OPENAI_API_KEY`），必要时再设 `SKD_ASR_BASE_URL`（默认 `https://api.openai.com/v1`）和 `SKD_ASR_MODEL`（默认 `whisper-1`），然后传 `--asr-backend openai-api`。
+
+- **校邮 `setup-imap` 辅助生成专用密码**：会打开可见浏览器窗口，需要安装 `playwright` 及 Chromium 浏览器（`python -m pip install playwright` 后执行 `playwright install chromium`）。
+
 ## Skills
 
 按 [agent/README.md 的安装小节](../README.md#安装) 把 `agent/skills/` 装到你的 Agent 里（支持 `npx --yes skills add ./agent/skills --agent codex --skill "*" --yes`，或者 `python agent/scripts/install_skills.py --target codex|claude|cursor|antigravity`）。
@@ -42,8 +52,14 @@ python -m skd_login.accounts setup
 
 `setup` 会依次引导你配两套账号：
 
-1. **IDS 统一身份认证（`ids/default`）**：EAMS 教务、Blackboard、E 云课堂、EPAN 网盘、eGate、OA 全都用这一套。
-2. **上科大校邮（`campus-mail/default`）**：只有校邮的网页/IMAP 密码跟 IDS 不同。请按[学校 IMAP 手册](https://it.shanghaitech.edu.cn/2025/0619/c13047a1112015/page.htm)生成客户端专用密码后再填。
+1. **IDS 统一身份认证（`ids/default`）**：EAMS 教务、Blackboard、E 云课堂、课程回放（ELRC）、EPAN 网盘、eGate、OA 全都用这一套。
+2. **上科大校邮（`campus-mail/default`）**：只有校邮的网页/IMAP 密码跟 IDS 不同。可以直接填[学校 IMAP 手册](https://it.shanghaitech.edu.cn/2025/0619/c13047a1112015/page.htm)里生成的 16 位客户端专用密码；如果手头只有网页登录密码，也可以先填进去，然后跑下面这条命令辅助生成并保存 IMAP 专用密码：
+
+```powershell
+python agent/skills/skd-campus-mail/scripts/campus_mail.py setup-imap
+```
+
+`setup-imap` 会打开可见浏览器自动填入账号密码；如果弹出短信二次验证或验证码，只需你在浏览器窗口里手动完成。完成后脚本会把原网页密码备份到 `campus-mail-web`，把新生成的 16 位 IMAP 专用密码写入 `campus-mail`，并用只读方式验证一次 IMAP 登录。
 
 如果暂时不想配校邮，可以直接回车跳过，或者加 `--skip-mail`：
 

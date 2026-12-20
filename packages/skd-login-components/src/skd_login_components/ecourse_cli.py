@@ -9,7 +9,14 @@ from pathlib import Path
 from typing import Any
 
 from skd_login.core import SKDLoginClient
-from .ecourse import EcourseClient, homework_proposal, quiz_proposal, snapshot_changes, require_confirmation
+from .ecourse import (
+    EcourseClient,
+    homework_proposal,
+    quiz_proposal,
+    snapshot_changes,
+    summarize_watch_changes,
+    require_confirmation,
+)
 
 
 def read_json(path: str | Path) -> Any:
@@ -54,6 +61,19 @@ def parser() -> argparse.ArgumentParser:
     scan.add_argument("--include-submitted", action="store_true")
     scan.add_argument("--previous", help="Previous snapshot for semantic change detection.")
     scan.add_argument("--changes-output")
+    members = sub.add_parser("members", help="List course classmates, TAs, and instructors with emails.")
+    m_target = members.add_mutually_exclusive_group(required=True)
+    m_target.add_argument("--course-id", type=int)
+    m_target.add_argument("--course-query")
+    members.add_argument("--semester")
+    members.add_argument("--role", choices=("all", "student", "instructor", "instructor_assistant"), default="all")
+    watch = sub.add_parser("watch", help="Read-only monitor comparing current quizzes/homework/bulletins against a state file.")
+    watch.add_argument("--course-id", type=int, action="append")
+    watch.add_argument("--query")
+    watch.add_argument("--semester")
+    watch.add_argument("--state-file", required=True)
+    watch.add_argument("--kinds", default="quiz,homework,bulletin", help="Comma-separated kinds: quiz,homework,bulletin")
+    watch.add_argument("--include-submitted", action="store_true")
     download = sub.add_parser("download")
     download.add_argument("--upload-json", required=True, help="Attachment object from an activity response.")
     download.add_argument("--destination", required=True)
@@ -141,6 +161,48 @@ def main(argv: list[str] | None = None) -> int:
                     write_result(changes, args.changes_output)
                 else:
                     result["changes"] = changes
+        elif args.command == "members":
+            if args.course_id is not None:
+                result = {"course_id": args.course_id, "role": args.role, "members": client.enrollments(args.course_id, role=args.role)}
+            else:
+                matches = client.courses(query=args.course_query, semester=args.semester)
+                if not matches:
+                    raise ValueError(f"No ecourse matched query: {args.course_query!r}")
+                if len(matches) > 1:
+                    result = {
+                        "status": "ambiguous",
+                        "courses": [{"id": c["id"], "name": c["name"], "course_code": c["course_code"], "semester": c["semester"]["name"]} for c in matches],
+                    }
+                else:
+                    course = matches[0]
+                    result = {
+                        "status": "ok",
+                        "course_id": course["id"],
+                        "course_name": course["name"],
+                        "course_code": course["course_code"],
+                        "role": args.role,
+                        "members": client.enrollments(course["id"], role=args.role),
+                    }
+        elif args.command == "watch":
+            allowed_kinds = {k.strip() for k in args.kinds.split(",") if k.strip()}
+            valid_kinds = {"quiz", "homework", "bulletin"}
+            if not allowed_kinds or not allowed_kinds <= valid_kinds:
+                raise ValueError(f"--kinds must be a comma-separated subset of {sorted(valid_kinds)}")
+            state_path = Path(args.state_file)
+            previous = read_json(state_path) if state_path.is_file() else None
+            current = client.watch_snapshot(
+                course_ids=args.course_id,
+                query=args.query,
+                semester=args.semester,
+                include_submitted=args.include_submitted,
+                include_bulletins="bulletin" in allowed_kinds,
+            )
+            result = summarize_watch_changes(previous, current, kinds=allowed_kinds)
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = state_path.with_suffix(state_path.suffix + ".tmp")
+            tmp_path.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            tmp_path.replace(state_path)
+            result["state_file"] = str(state_path.resolve())
         elif args.command == "download":
             result = {"downloaded": str(client.download_upload(read_json(args.upload_json), args.destination).resolve())}
         elif args.command == "upload":

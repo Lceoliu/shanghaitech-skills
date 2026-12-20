@@ -15,6 +15,7 @@ from urllib.parse import urlsplit, urlunsplit
 ENDPOINTS = {
     "ids": "https://ids.shanghaitech.edu.cn",
     "campus-mail": "imaps://imap.shanghaitech.edu.cn:993",
+    "campus-mail-web": "https://mail.shanghaitech.edu.cn",
     "hydro": None,
     "piazza": "https://piazza.com",
     "gradescope": "https://www.gradescope.com",
@@ -234,6 +235,7 @@ def run_setup(
         print_fn("")
         print_fn("=== 第二步：配置上科大校邮 ===")
         print_fn("仅校邮使用独立密码（IMAP 客户端专用密码或邮箱账号密码），其余校内平台均复用 IDS。")
+        print_fn("如果先填了网页登录密码，后续可运行 campus_mail.py setup-imap 自动辅助生成并保存 IMAP 专用密码。")
         if is_configured("campus-mail", "default"):
             print_fn("检测到已存在 campus-mail/default，直接回车将保留现有配置。")
         mail_user = input_fn("校邮账号 (回车跳过/保留现有): ").strip()

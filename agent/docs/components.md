@@ -59,9 +59,17 @@ items = dedupe_deadlines([*blackboard_items, *gradescope_items])
 ics = render_deadlines_ics(items)
 ```
 
-### 个人记录、E 云课堂与门户
+### 个人记录、E 云课堂、课程回放、校邮配置与门户
 
-- `skd_login_components.ecourse` / `ecourse_cli`：E 云课堂课程、公告、课件、作业、小测开放状态与提交记录。
+- `skd_login_components.ecourse` / `ecourse_cli`：E 云课堂课程、公告、课件、作业、小测开放状态与提交记录。新增方法与辅助函数：
+  - `EcourseClient.enrollments(course_id, *, role=None)`：调用 `GET /api/course/{course_id}/enrollments`，按角色筛选同学、助教或教师名单及邮箱。
+  - `EcourseClient.watch_snapshot(...)`：在 `scan()` 结果上可选并入课程公告，产出用于比对的状态快照。
+  - `summarize_watch_changes(previous, current, *, kinds=None)`：对比前后两次快照，汇总新发布/新开放小测、新作业和新公告。
+- `skd_login_components.replay`（`ElrcReplayClient`）：只读访问上海科技大学云录播（ELRC），复用 `SKDLoginClient` 完成 CAS SSO。
+  - 常用方法：`authenticate()`、`list_courses(query=..., semester=...)`、`list_sessions(course_id, record_id, ...)`、`get_video_detail(video_id)`、`fetch_builtin_transcript(video_id)`、`ffmpeg_headers()`、`download_clip(stream_url, output_path, start=..., end=..., audio_only=False)`。
+  - 辅助函数：`select_session(...)`（按最新/星期几/日期/周次选节次）、`choose_video(...)`（按机位或 `video_id` 选流）、`build_ffmpeg_clip_command(...)`（`-ss` 前置走 HTTP Range）、`transcribe_audio(...)`（支持 `auto` / `none` / `faster-whisper` / `whisper` / `openai-api`）。
+- `skd_login.coremail_provision`：辅助用户在可见浏览器里登录上科大校邮并生成 16 位 IMAP 客户端专用密码（遇到短信二次验证或验证码必须由本人手动完成）。
+  - 主要函数：`provision_coremail_imap_password(...)`、`save_provisioned_imap_credentials(...)`（将 IMAP 专用密码存入 `campus-mail`，若原网页密码与之不同则备份到 `campus-mail-web`）、`verify_imap_login(...)`、`extract_client_password_from_text(...)`。
 - `skd_login_components.personal_records`：学期成绩、GPA、评教待办与官方成绩单办理入口。
 - `skd_login_components.portal`：`egate-new` 服务目录与官方跳转链接（`fetch_portal_service_catalog`）。
 - `skd_login_components.student_profile`：学生信息（`fetch_student_profile`）。

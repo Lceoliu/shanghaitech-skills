@@ -58,3 +58,14 @@ python -X utf8 <本 Skill>/scripts/export_course_hub.py --saved-hub course-hub.j
 ```
 
 也可把两个公开输出参数加到 `--course-query` 的原流程。已有快照用 `--saved-hub`，不需要登录。
+
+### 组合查法：期末考试时间 + iTechX 往年试卷
+
+用户问某门课“什么时候考试 + 有没有往年试卷/真题”时，可以按两步连查：
+
+1. 先用 `skd-academic-overview`（或本 Skill 导出的 `course-hub.json`）查 EAMS 的 `exams`，确认考试批次、时间、地点和座次。
+2. 再用 iTechX 脚本跨学期拉往年试卷（仍会排除答案文件）：
+
+```sh
+python -X utf8 agent/skills/skd-itechx/scripts/search_itechx.py <课号> --include-exams --all-semesters
+```

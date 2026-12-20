@@ -1,6 +1,6 @@
 # 上科大 Skills（`shanghaitech-skills`）
 
-把上海科技大学常见的校园平台、EPAN 网盘挂载和校邮收发收进同一个仓库，既提供 Python/CLI 工具，也提供给 AI Agent 用的 19 个 Skills。
+把上海科技大学常见的校园平台、课程回放、EPAN 网盘挂载和校邮收发收进同一个仓库，既提供 Python/CLI 工具，也提供给 AI Agent 用的 20 个 Skills。
 
 [安装 Skills](agent/README.md#安装) · [配置账号](agent/docs/install.md#首次配置账号) · [EPAN 手册](agent/docs/epan-guide.md) · [平台清单](agent/skills/skd-campus/references/platforms.json) · [架构说明](agent/docs/architecture.md)
 
@@ -21,8 +21,8 @@ python -m skd_login.accounts status
 
 日常只需要提供两套账密：
 
-- **IDS 学号 + 密码**（`ids/default`）：EAMS 教务、Blackboard、E 云课堂、EPAN 网盘、eGate、OA 全都复用这一套。
-- **校邮账号 + 密码**（`campus-mail/default`）：只有校邮的网页/IMAP 密码跟 IDS 不一样，使用学校要求的客户端专用密码（若本机已有 `edge-email`，也可直接绑定而不用再配 IMAP 密码）。
+- **IDS 学号 + 密码**（`ids/default`）：EAMS 教务、Blackboard、E 云课堂、课程回放（ELRC）、EPAN 网盘、eGate、OA 全都复用这一套。
+- **校邮账号 + 密码**（`campus-mail/default`）：只有校邮的网页/IMAP 密码跟 IDS 不一样。如果先填了网页登录密码，可以再跑 `python agent/skills/skd-campus-mail/scripts/campus_mail.py setup-imap`，脚本会自动打开网页辅助生成并保存 IMAP 专用密码（原网页密码会备份到 `campus-mail-web`，遇到短信二次验证或验证码时仅需你在浏览器里手动完成）。如果本机已有 `edge-email`，直接绑定即可，不用再配 IMAP 密码。
 
 其他平台不用操心：
 
@@ -41,11 +41,11 @@ npx --yes skills add ./agent/skills --agent codex --skill "*" --yes
 python agent/scripts/install_skills.py --target codex
 ```
 
-装好后可以直接问 Agent「查一下 EAMS 这学期课表」「这两周还有什么作业没交」「去 EPAN 共享空间找讲义」。
+装好后可以直接问 Agent「查一下 EAMS 这学期课表」「这两周还有什么作业没交」「找一下上节周三的课程回放并整理文字稿」「去 EPAN 共享空间找讲义」。
 
 ## 完整功能总表
 
-仓库目前收录 **13 个平台 + 4 个通用入口 + 2 个底层开发 Skill = 19 个 Skills**，按 6 大类整理如下：
+仓库目前收录 **14 个平台 + 4 个通用入口 + 2 个底层开发 Skill = 20 个 Skills**，按 6 大类整理如下：
 
 ### 1. 总入口与跨平台汇总
 
@@ -53,7 +53,7 @@ python agent/scripts/install_skills.py --target codex
 | --- | --- | --- |
 | 校园路由 | [`skd-campus`](agent/skills/skd-campus/SKILL.md) | 只记得平台简称或网址时，按 `platforms.json` 识别平台和鉴权方式，转给对应 Skill |
 | 跨平台 DDL 与 ICS 导出 | [`skd-deadlines`](agent/skills/skd-deadlines/SKILL.md) | 合并刷新 E 云课堂、Blackboard、Gradescope、Hydro 与本地 NextDDL 快照，导出 ICS 日历文件；缺日期的作业单独列出 |
-| 单课全景查询 | [`skd-course-hub`](agent/skills/skd-course-hub/SKILL.md) | 按课号把培养方案归属、课表、考试和 Blackboard、CourseBench、iTechX 资料串到一起 |
+| 单课全景查询 | [`skd-course-hub`](agent/skills/skd-course-hub/SKILL.md) | 按课号把培养方案归属、课表、考试和 Blackboard、CourseBench、iTechX 资料串到一起（可配合 iTechX 一起查期末考试时间与往年试卷） |
 
 ### 2. 教务与学业档案（EAMS）
 
@@ -61,11 +61,12 @@ python agent/scripts/install_skills.py --target codex
 | --- | --- | --- |
 | 课表、考试、培养方案、成绩与评教 | [`skd-academic-overview`](agent/skills/skd-academic-overview/SKILL.md) | 查课表与考试安排、培养方案与修读进度、学期成绩与 GPA、评教待办，以及官方中英文成绩单（电子证明中心）办理指引 |
 
-### 3. 课程教学、作业与讨论
+### 3. 课程教学、回放、作业与讨论
 
 | 功能 | Skill | 能做什么 | 使用说明 |
 | --- | --- | --- | --- |
-| E 云课堂全流程 | [`skd-ecourse`](agent/skills/skd-ecourse/SKILL.md) | 查公告、课件、作业截止时间、小测开放状态和提交记录，下载附件，对比两次扫描变化 | 上传、存草稿和正式提交需单独确认 |
+| E 云课堂全流程 | [`skd-ecourse`](agent/skills/skd-ecourse/SKILL.md) | 查公告、课件、作业截止时间、小测开放状态和提交记录，查同学/助教/教师名单与邮箱（`members`），下载附件，配合状态文件对比和定时监测变化（`watch`） | `watch` 只做监测提醒，不无人确认自动交测验；上传、存草稿和正式提交需单独确认 |
+| 课程回放（ELRC） | [`skd-replay`](agent/skills/skd-replay/SKILL.md) | 按最新一节、星期几或日期查云录播课程回放链接，按时间区间下载视频或紧凑音频；优先查网站内置转写和摘要，缺失时可选本地 Whisper 或 OpenAI 兼容 ASR 转写 | 只读访问，复用 IDS 登录；音视频截取需要 `ffmpeg`，ASR 按需选装 |
 | Blackboard 内容与附件 | [`skd-blackboard-content`](agent/skills/skd-blackboard-content/SKILL.md) | 搜课程内容、作业说明和 DDL，导出正文，下载指定章节附件 | 复用了 IDS 登录 |
 | 统一作业提交与回执核对 | [`skd-assignment-submit`](agent/skills/skd-assignment-submit/SKILL.md) | 处理 Blackboard 附件、Gradescope PDF 题页映射/代码、Hydro 源码提交 | 先核对目标与文件，确认后提交并查新回执；E 云课堂走它自己的提交流程 |
 | Piazza（按需选配） | [`skd-piazza-content`](agent/skills/skd-piazza-content/SKILL.md) | 搜公告、帖子和师生回复，导出讨论文本 | 独立账号，只读不发帖 |
@@ -84,7 +85,7 @@ python agent/scripts/install_skills.py --target codex
 
 | 功能 | Skill | 能做什么 | 使用说明 |
 | --- | --- | --- | --- |
-| 上科大校邮 | [`skd-campus-mail`](agent/skills/skd-campus-mail/SKILL.md) | 搜邮件、看正文/收件人/附件列表；绑定 `edge-email` 后可下载附件、起草、回复、回复全部、转发、发信、打标签和移动 | 没绑 `edge-email` 时走官方只读 IMAP |
+| 上科大校邮 | [`skd-campus-mail`](agent/skills/skd-campus-mail/SKILL.md) | 搜邮件、看正文/收件人/附件列表；支持 `setup-imap` 填网页密码后自动辅助生成并保存 IMAP 专用密码（仅短信二次验证需本人操作）；绑定 `edge-email` 后可下载附件、起草、回复、回复全部、转发、发信、打标签和移动 | 没绑 `edge-email` 时走官方只读 IMAP |
 | eGate 服务大厅与活动 | [`skd-egate`](agent/skills/skd-egate/SKILL.md) | 查服务目录与官方入口、形策本学期与累计次数、已参加活动；提供请假/办件进度与图书馆讨论室预约网页指引 | 请假审批和讨论室预约走登录后网页，不代办 |
 | OA 通讯录 | [`skd-oa`](agent/skills/skd-oa/SKILL.md) | 按姓名和部门查办公联系方式 | 走浏览器会话或指定的授权 CSV，不含审批 |
 
@@ -93,7 +94,7 @@ python agent/scripts/install_skills.py --target codex
 | 功能 | Skill | 能做什么 | 使用说明 |
 | --- | --- | --- | --- |
 | CourseBench 课程评价 | [`skd-coursebench`](agent/skills/skd-coursebench/SKILL.md) | 按课号或课名查课程、教师、评分和评价 | 免登录公开数据 |
-| iTechX 往期课件 | [`skd-itechx`](agent/skills/skd-itechx/SKILL.md) | 查往期课件、讲义和复习资料链接 | 免登录公开资料 |
+| iTechX 往期课件与往年试卷 | [`skd-itechx`](agent/skills/skd-itechx/SKILL.md) | 查往期课件、讲义、复习资料；加 `--include-exams --all-semesters` 可跨学期查往年试卷（仍排除答案文件） | 免登录公开资料 |
 | OpenSIST 留学快照 | [`skd-opensist`](agent/skills/skd-opensist/SKILL.md) | 查留学项目和满足样本量要求的匿名统计 | 读取用户指定的本地快照，未接入实时站内检索 |
 
 > 另有 **2 个底层开发 Skill**，供写脚本或扩平台时参考：[`skd-login-core`](agent/skills/skd-login-core/SKILL.md)（登录与会话管理）和 [`skd-login-components`](agent/skills/skd-login-components/SKILL.md)（校园服务组件）。
@@ -104,8 +105,8 @@ python agent/scripts/install_skills.py --target codex
 
 | 项目 | 已经收进本仓库的 | 仍在原项目独立运行的 |
 | --- | --- | --- |
-| `skd_login` / E 云课堂 | CAS 登录、会话复用、课程扫描、附件、作业与练习提交 | 定时巡检、按实验归档、照片转 PDF 等个人脚本 |
-| `edge-email` | 校邮 Skill 对已有 `edge-email` 服务的调用封装 | 后台 IMAP 同步、SQLite 归档、SMTP、REST/MCP 服务和网页界面 |
+| `skd_login` / E 云课堂 | CAS 登录、会话复用、课程扫描、成员名单查询、只读变更监测（`watch`）、附件、作业与练习提交 | 定时巡检调度器、按实验归档、照片转 PDF 等个人脚本 |
+| `edge-email` | 校邮 Skill 对已有 `edge-email` 服务的调用封装，以及官方 IMAP 专用密码辅助生成（`setup-imap`） | 后台 IMAP 同步、SQLite 归档、SMTP、REST/MCP 服务和网页界面 |
 | `course_auto_select` | **未接入**（本仓库只能查课表和评课，不能选课） | 自动选课工作台、浏览器扩展和 Manager/Worker 调度 |
 | Better SKD / NextDDL | 课程号关联、跨平台 DDL 汇总、快照导入和 ICS 导出 | 校园地图、论坛、教师库、个人计划、消息推送、文件/知识库同步、GenAI 代理等 |
 

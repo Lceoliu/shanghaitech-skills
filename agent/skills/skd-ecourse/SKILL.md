@@ -38,7 +38,16 @@ python SCRIPT --repo-root HOST --credential-path CREDENTIAL --session-state SESS
    不要把部分失败说成“全部课程检查完成”。
 4. 下次扫描用 `--previous PREVIOUS --changes-output CHANGES` 比较新增、开放、
    截止时间及提交状态变化；当前输出不得覆盖 PREVIOUS。
-5. 轮询命令不读取试卷、创建 attempt、标记公告已读、签到或更新学习进度。
+5. `members` 查询课程里的同学、助教和教师名单及邮箱（只读）：
+   - 按课号或课名：`python SCRIPT members --course-query "课程名" --semester "学期" --role all|student|instructor|instructor_assistant`
+   - 或直接传 `--course-id ID`。匹配到多门课时返回 `status: "ambiguous"` 及候选列表，选定后再查。
+   - 成员名单和邮箱属于个人联系信息，仅在用户明确需要时展示，不要提交进 Git，也不要用来群发骚扰。
+6. `watch` 面向 Agent 定时任务做只读变更监测（对比新小测、新作业、新公告）：
+   - `python SCRIPT watch --state-file output/ecourse-watch.json --kinds quiz,homework,bulletin`
+   - 可选 `--course-id ID`（可多次传入）、`--query`、`--semester`、`--include-submitted`。
+   - 首次运行会自动初始化基线文件；后续每次运行会把当前状态与 `--state-file` 对比，返回 `new_quizzes`、`newly_opened_quizzes`、`new_homework`、`new_bulletins`、`current_open_quizzes` 和中文 `summary`，并原子更新状态文件。
+   - **`watch` 只做监测和提醒，绝不读取试卷、创建 attempt 或无人确认自动作答/提交计分测验。**
+7. 轮询命令不读取试卷、创建 attempt、标记公告已读、签到或更新学习进度。
    未经用户明确要求，不创建定时任务。
 
 ## 阅读与提交

@@ -12,8 +12,8 @@
 ## 两套核心账号 vs 校外独立账号
 
 - **两套校内核心账号**：
-  - `ids`（统一身份认证）：仅用于明确支持校内 IDS 登录的服务（EAMS、Blackboard、E 云课堂、EPAN 网盘、eGate、OA）。
-  - `campus-mail`（上科大校邮）：独立客户端专用密码（或绑定本机 `edge-email`）。
+  - `ids`（统一身份认证）：仅用于明确支持校内 IDS 登录的服务（EAMS、Blackboard、E 云课堂、课程回放 ELRC、EPAN 网盘、eGate、OA）。
+  - `campus-mail`（上科大校邮）：存官方 IMAP 客户端专用密码（或绑定本机 `edge-email`）。若通过 `campus_mail.py setup-imap` 辅助生成专用密码，原来的网页登录密码会备份到独立的 `campus-mail-web` 档案，同样保存在系统凭据库里。
 - **校外/独立课程账号**：
   - Piazza、Gradescope、Hydro OJ 各自使用独立的本地配置，Hydro 还会把 `--profile` 绑定到指定的 HTTPS 实例地址。
   - **绝对不要拿 IDS 或校邮密码去尝试登录校外站点或独立课程站。**
@@ -27,7 +27,7 @@
 - 有效的 `session_state_path` 只能复用在**同一个账号、同一个平台**下。
 - **不要跨站点拷贝 Cookie 或会话令牌**（例如把 Blackboard 的 Cookie 复制给其他站点，或把 EPAN 的 `X-LENOVO-SESS-ID` / `S` 传给无关接口）。
 - 遇到验证码、二次验证或拒绝访问提示时，停下来让用户本人处理，不要绕过或死循环重试。
-- 不要把 Python 凭据库里的密码注入浏览器。
+- 不要把 Python 凭据库里的密码注入浏览器（仅 `campus_mail.py setup-imap` 例外：它只在官方校邮登录页 `https://mail.shanghaitech.edu.cn/` 协助填表，供本人完成二次验证并生成客户端专用密码）。
 
 ## 写操作必须先经用户确认
 
@@ -40,6 +40,12 @@
   - 以下操作必须确认：`put`、`mkdir`、`mv`、`cp`、`rm`（移入回收站）、`restore`、不带 `--dry-run` 的 `sync`（尤其带 `--delete` 时，`pull --delete` 会直接删本地文件且不进回收站）。
   - `ent`（公共空间）和 `share_in`（收到的共享）**默认按只读处理**；除非用户在当次对话中明确要求并确认影响范围，否则不要写入、删除、移动、恢复，也不要在挂载时加 `--allow-ent-write`。
   - 只读操作（`whoami`、`doctor`、`status`、`ls`、`tree`、`stat`、`du`、`search`、`revisions`、`cat`、`sync --dry-run`）可以直接跑。
+
+## 新增能力红线（回放、校邮专用密码、E 云课堂监测）
+
+- **`skd-replay`（课程回放 ELRC）**：全程只读访问，只查本人有权限的课程回放与内置转写/摘要；下载的音视频和转写稿属于课程与个人学习资料，不要提交进 Git，也不要随意传播或公开他人出镜的课堂录像。
+- **`campus_mail.py setup-imap`**：如果网页登录时触发短信二次验证（如 `FA_NEED_VERIFY_CELL`）或图形验证码，**必须由本人在打开的可见浏览器窗口中手动完成**，严禁绕过、劫持或自动化跳过任何验证；如果没能自动提取到新生成的 16 位客户端专用密码，改为在本地终端隐藏输入（`getpass`），不要把密码发进聊天窗口。
+- **`ecourse watch`（只读监测）**：只对比新小测、新作业和新公告并输出提醒结果，**不读取试卷、不创建 attempt、不提供任何无人确认的自动作答或提交计分测验功能**。
 
 ## 联网测试
 

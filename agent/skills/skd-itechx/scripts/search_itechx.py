@@ -28,6 +28,14 @@ EXCLUDED = re.compile(
     r"\b(?:answers?|exams?|homework|quiz(?:zes)?|recordings?|solutions?|videos?)\b"
     r"|作业|答案|考试|视频|试卷"
 )
+EXAM_EXCLUDED = re.compile(
+    r"\b(?:answers?|homework|quiz(?:zes)?|recordings?|solutions?|videos?)\b"
+    r"|作业|答案|视频"
+)
+EXAM_CATEGORY = (
+    "试卷",
+    re.compile(r"\b(?:exams?|midterms?|finals?|past\s+papers?)\b|考试|试卷|真题|期中|期末"),
+)
 CATEGORIES = (
     ("大纲", re.compile(r"\bsyllabus\b|课程大纲")),
     ("课件", re.compile(r"\b(?:slides?|lectures?(?!\s+notes?))\b|课件")),
@@ -66,7 +74,15 @@ def course_link(meta: dict) -> dict:
     }
 
 
-def resource_links(course: dict, sha: str, section: str, limit: int) -> dict:
+def resource_links(
+    course: dict,
+    sha: str,
+    section: str,
+    limit: int,
+    *,
+    include_exams: bool = False,
+    all_semesters: bool = False,
+) -> dict:
     semesters = [
         term for term in course["semesters"] if not section or term["course_id"].casefold() == section
     ]
@@ -81,6 +97,9 @@ def resource_links(course: dict, sha: str, section: str, limit: int) -> dict:
     ):
         raise ValueError(f"{course['code']}: invalid or truncated GitHub resource tree")
 
+    excluded = EXAM_EXCLUDED if include_exams else EXCLUDED
+    categories = (EXAM_CATEGORY, *CATEGORIES) if include_exams else CATEGORIES
+
     by_semester: dict[str, list[tuple[int, str, str]]] = {}
     for entry in tree["tree"]:
         if entry["type"] != "blob" or entry["mode"] == "120000":
@@ -90,9 +109,9 @@ def resource_links(course: dict, sha: str, section: str, limit: int) -> dict:
         if path.suffix.lower() not in DOC_EXTENSIONS:
             continue
         labels = re.sub(r"[_-]+", " ", str(path.with_suffix("")).casefold())
-        if EXCLUDED.search(labels):
+        if excluded.search(labels):
             continue
-        for priority, (_, pattern) in enumerate(CATEGORIES):
+        for priority, (_, pattern) in enumerate(categories):
             if pattern.search(labels):
                 by_semester.setdefault(term_key, []).append((priority, relative, entry["path"]))
                 break
@@ -101,6 +120,39 @@ def resource_links(course: dict, sha: str, section: str, limit: int) -> dict:
         key=lambda term: (int(term["year"]), SEASONS.get(term["season"].casefold(), 0)),
         reverse=True,
     )
+    if all_semesters:
+        collected: list[dict] = []
+        for term in semesters:
+            key = f"{term['course_id']}_{term['season']}_{term['year']}"
+            if key not in by_semester:
+                continue
+            ordered = sorted(
+                by_semester[key],
+                key=lambda item: (
+                    item[0],
+                    [
+                        int(part) if i % 2 else part
+                        for i, part in enumerate(re.split(r"(\d+)", item[1].casefold()))
+                    ],
+                ),
+            )
+            term_label = f"{term['season']} {term['year']}"
+            for priority, relative, path in ordered:
+                collected.append(
+                    {
+                        "title": unescape(PurePosixPath(relative).stem).replace("_", " "),
+                        "category": categories[priority][0],
+                        "term": term_label,
+                        "url": f"{BLOB}/courses/{quote(course['code'], safe='')}/{quote(path)}",
+                    }
+                )
+        if include_exams:
+            # Keep past exams first across semesters while preserving newest-first order inside each category
+            exam_first = [item for item in collected if item["category"] == "试卷"]
+            others = [item for item in collected if item["category"] != "试卷"]
+            collected = [*exam_first, *others]
+        return {"term": "all", "resources": collected[:limit]}
+
     for term in semesters:
         key = f"{term['course_id']}_{term['season']}_{term['year']}"
         if key not in by_semester:
@@ -120,7 +172,7 @@ def resource_links(course: dict, sha: str, section: str, limit: int) -> dict:
             "resources": [
                 {
                     "title": unescape(PurePosixPath(relative).stem).replace("_", " "),
-                    "category": CATEGORIES[priority][0],
+                    "category": categories[priority][0],
                     "url": f"{BLOB}/courses/{quote(course['code'], safe='')}/{quote(path)}",
                 }
                 for priority, relative, path in ordered[:limit]
@@ -129,7 +181,13 @@ def resource_links(course: dict, sha: str, section: str, limit: int) -> dict:
     return {"term": None, "resources": []}
 
 
-def lookup(query: str, limit: int) -> dict:
+def lookup(
+    query: str,
+    limit: int,
+    *,
+    include_exams: bool = False,
+    all_semesters: bool = False,
+) -> dict:
     index = read_json(INDEX)
     if not isinstance(index, list):
         raise ValueError("Invalid iTechX course index from GitHub")
@@ -166,7 +224,14 @@ def lookup(query: str, limit: int) -> dict:
     return {
         "status": "ok",
         **course_link(meta),
-        **resource_links(meta, courses[meta["code"]], section, limit),
+        **resource_links(
+            meta,
+            courses[meta["code"]],
+            section,
+            limit,
+            include_exams=include_exams,
+            all_semesters=all_semesters,
+        ),
     }
 
 
@@ -174,11 +239,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("query", help="iTechX course code or published title")
     parser.add_argument("--limit", type=int, default=5, help="maximum resource links (1–10, default 5)")
+    parser.add_argument("--include-exams", action="store_true", help="include past exam papers (still excludes answer keys)")
+    parser.add_argument("--all-semesters", action="store_true", help="search across all published semesters")
     args = parser.parse_args(argv)
     if not args.query.strip() or not 1 <= args.limit <= 10:
         parser.error("provide a non-empty course query and a resource limit from 1 to 10")
     try:
-        result = lookup(args.query, args.limit)
+        result = lookup(
+            args.query,
+            args.limit,
+            include_exams=args.include_exams,
+            all_semesters=args.all_semesters,
+        )
     except (ValueError, KeyError, TypeError) as exc:
         print(f"iTechX lookup failed: {exc}", file=sys.stderr)
         return 1

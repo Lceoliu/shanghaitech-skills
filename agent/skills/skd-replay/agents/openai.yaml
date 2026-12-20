@@ -1,0 +1,4 @@
+interface:
+  display_name: "SKD Replay"
+  short_description: "Find ShanghaiTech ELRC course replay links, clip intervals, and generate transcripts."
+  default_prompt: "Use $skd-replay to find course replay links, clip video/audio ranges, or fetch/transcribe lecture audio."

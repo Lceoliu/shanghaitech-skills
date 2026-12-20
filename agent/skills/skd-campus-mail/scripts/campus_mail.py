@@ -17,6 +17,7 @@ from bs4 import BeautifulSoup
 import requests
 
 from skd_login.accounts import AccountError, get_account
+from skd_login.coremail_provision import provision_coremail_imap_password
 from skd_login import edge_mail
 
 
@@ -137,8 +138,29 @@ def main(argv: list[str] | None = None) -> int:
     read_parser = commands.add_parser("read", help="read one message (Edge ID or official IMAP UID)")
     read_parser.add_argument("uid", type=int)
     read_parser.add_argument("--part", choices=("headers", "recipients", "body", "attachments"), default="body")
+    setup_imap = commands.add_parser(
+        "setup-imap",
+        help="assist generating and saving Coremail IMAP client-specific password via visible browser",
+    )
+    setup_imap.add_argument("--web-profile", default="default", help="saved webmail credential profile")
+    setup_imap.add_argument("--label", default="ShanghaiTechSkills", help="name for the generated client password")
+    setup_imap.add_argument("--timeout", type=int, default=180, help="seconds to wait for interactive login/2FA")
     edge_mail.add_commands(commands)
     args = parser.parse_args(argv)
+
+    if args.command == "setup-imap":
+        try:
+            result = provision_coremail_imap_password(
+                web_profile=args.web_profile,
+                imap_profile=args.profile,
+                label=args.label,
+                timeout_seconds=args.timeout,
+            )
+        except AccountError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["imap_verified"] else 1
 
     if args.command in edge_mail.WRITE_CONFIRM and not args.confirm:
         parser.error("review the requested mail action, then supply --confirm")

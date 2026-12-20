@@ -151,6 +151,77 @@ def snapshot_changes(previous: dict[str, Any], current: dict[str, Any]) -> dict[
     }
 
 
+def _strip_html_preview(value: str | None, limit: int = 200) -> str:
+    if not value:
+        return ""
+    text = BeautifulSoup(str(value), "html.parser").get_text(" ", strip=True)
+    return text[:limit]
+
+
+def summarize_watch_changes(
+    previous: dict[str, Any] | None,
+    current: dict[str, Any],
+    *,
+    kinds: set[str] | None = None,
+) -> dict[str, Any]:
+    """Summarize semantic ecourse changes for read-only scheduled monitoring."""
+    allowed = kinds or {"quiz", "homework", "bulletin"}
+    current_open_quizzes = [
+        item for item in current["items"]
+        if item.get("kind") == "quiz" and item.get("availability") == "open"
+    ]
+    if previous is None:
+        return {
+            "initialized": True,
+            "has_changes": False,
+            "kinds": sorted(allowed),
+            "new_quizzes": [],
+            "newly_opened_quizzes": [],
+            "new_homework": [],
+            "new_bulletins": [],
+            "current_open_quizzes": current_open_quizzes,
+            "summary": (
+                f"已初始化监测基线（共 {len(current['items'])} 项，"
+                f"当前开放小测 {len(current_open_quizzes)} 项）。"
+            ),
+        }
+
+    diff = snapshot_changes(previous, current)
+    new_items = [item for item in diff["new"] if item.get("kind") in allowed]
+    changed_items = [entry for entry in diff["changed"] if entry["after"].get("kind") in allowed]
+    new_quizzes = [item for item in new_items if item.get("kind") == "quiz"]
+    newly_opened_quizzes = [
+        entry["after"] for entry in changed_items
+        if entry["after"].get("kind") == "quiz"
+        and entry["before"].get("availability") != "open"
+        and entry["after"].get("availability") == "open"
+    ]
+    new_homework = [item for item in new_items if item.get("kind") == "homework"]
+    new_bulletins = [item for item in new_items if item.get("kind") == "bulletin"]
+
+    parts = []
+    if new_quizzes:
+        parts.append(f"新发布小测 {len(new_quizzes)} 项")
+    if newly_opened_quizzes:
+        parts.append(f"新开放小测 {len(newly_opened_quizzes)} 项")
+    if new_homework:
+        parts.append(f"新发布作业 {len(new_homework)} 项")
+    if new_bulletins:
+        parts.append(f"新公告 {len(new_bulletins)} 条")
+    has_changes = bool(parts)
+    return {
+        "initialized": False,
+        "has_changes": has_changes,
+        "kinds": sorted(allowed),
+        "new_quizzes": new_quizzes,
+        "newly_opened_quizzes": newly_opened_quizzes,
+        "new_homework": new_homework,
+        "new_bulletins": new_bulletins,
+        "current_open_quizzes": current_open_quizzes,
+        "summary": "发现变化：" + "、".join(parts) + "。" if has_changes else "无新变化。",
+    }
+
+
 class EcourseClient:
     """Reuse CAS credentials/cookies without the core's ecourse-rejected Origin header."""
 
@@ -220,6 +291,64 @@ class EcourseClient:
 
     def bulletins(self, course_id: int) -> list[dict[str, Any]]:
         return self._request("GET", f"/api/courses/{course_id}/bulletins")["bulletins"]
+
+    def enrollments(self, course_id: int, *, role: str | None = None) -> list[dict[str, Any]]:
+        raw_list = self._request("GET", f"/api/course/{course_id}/enrollments")["enrollments"]
+        members: list[dict[str, Any]] = []
+        for entry in raw_list:
+            user = entry.get("user") or {}
+            roles = list(entry.get("roles") or [])
+            if role and role != "all" and role not in roles:
+                continue
+            members.append(
+                {
+                    "enrollment_id": entry.get("id"),
+                    "user_id": entry.get("user_id") or user.get("id"),
+                    "name": user.get("name"),
+                    "user_no": user.get("user_no"),
+                    "email": user.get("email"),
+                    "roles": roles,
+                    "comment": user.get("comment"),
+                }
+            )
+        return members
+
+    def watch_snapshot(
+        self,
+        *,
+        course_ids: list[int] | None = None,
+        query: str | None = None,
+        semester: str | None = None,
+        include_submitted: bool = False,
+        include_bulletins: bool = True,
+    ) -> dict[str, Any]:
+        snapshot = self.scan(
+            course_ids=course_ids,
+            query=query,
+            semester=semester,
+            include_submitted=include_submitted,
+        )
+        if include_bulletins and snapshot["course_ids"]:
+            courses_by_id = {c["id"]: c for c in self.courses(query=query, semester=semester)}
+            for cid in snapshot["course_ids"]:
+                course_name = (courses_by_id.get(cid) or {}).get("name", "")
+                for b in self.bulletins(cid):
+                    bid = b.get("id")
+                    snapshot["items"].append(
+                        {
+                            "key": f"bulletin:{cid}:{bid}",
+                            "kind": "bulletin",
+                            "id": bid,
+                            "course_id": cid,
+                            "course_name": course_name,
+                            "title": b.get("title"),
+                            "due": None,
+                            "created_at": _local_time(b.get("created_at")),
+                            "content_preview": _strip_html_preview(b.get("content")),
+                            "url": f"{BASE_URL}/course/{cid}/bulletin",
+                        }
+                    )
+        return snapshot
 
     def homework(self, course_id: int) -> list[dict[str, Any]]:
         return self._paged("GET", f"/api/courses/{course_id}/homework-activities", "homework_activities")

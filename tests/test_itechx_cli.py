@@ -103,6 +103,36 @@ def test_upstream_http_failure_is_not_no_match(cli, monkeypatch, capsys):
     assert "403" in output.err and "rate limit exceeded" in output.err
 
 
+def test_include_exams_and_all_semesters(cli, monkeypatch):
+    api = {
+        cli.INDEX: [{"name": "CS101", "path": "courses/CS101", "type": "dir", "sha": "cs101-tree"}],
+        f"{cli.RAW}/courses/CS101/meta.json": {
+            "code": "CS101",
+            "name": "Algorithms",
+            "semesters": [
+                {"season": "Fall", "year": "2024", "course_id": "CS101.01"},
+                {"season": "Fall", "year": "2023", "course_id": "CS101.01"},
+            ],
+        },
+        f"{cli.API}/git/trees/cs101-tree?recursive=1": {
+            "truncated": False,
+            "tree": [
+                {"path": "CS101.01_Fall_2024/Slides/Lecture_1.pdf", "type": "blob", "mode": "100644"},
+                {"path": "CS101.01_Fall_2023/Exams/CS101_Final_Exam_2023.pdf", "type": "blob", "mode": "100644"},
+                {"path": "CS101.01_Fall_2023/Exams/CS101_Final_Answers_2023.pdf", "type": "blob", "mode": "100644"},
+            ],
+        },
+    }
+    monkeypatch.setattr(cli, "read_json", api.__getitem__)
+    result = cli.lookup("CS101", limit=5, include_exams=True, all_semesters=True)
+    assert result["term"] == "all"
+    titles = [item["title"] for item in result["resources"]]
+    assert "CS101 Final Exam 2023" in titles
+    assert "CS101 Final Answers 2023" not in titles
+    assert result["resources"][0]["category"] == "试卷"
+    assert result["resources"][0]["term"] == "Fall 2023"
+
+
 def test_truncated_tree_is_not_no_resources(cli, upstream, capsys):
     upstream[f"{cli.API}/git/trees/CS100-tree?recursive=1"]["truncated"] = True
 

@@ -32,20 +32,21 @@
 | 文件/资源中心 | I | 课程附件可读；个人文件中心未实现 |
 | 互动教材、个人题库、错题本 | I | 手册入口；不读取隐藏教师题库/答案 |
 | 临时加入课程 | I | 手册入口；有写入副作用，未实现 |
-| 课程成员、分组及课程信息 | I | 目录提供部分元信息；不枚举其他学生提交 |
+| 课程成员与邮箱 | R | `members`（`enrollments()`）；按 `all`/`student`/`instructor`/`instructor_assistant` 筛选，不枚举其他学生提交 |
 | 腾讯会议、录播 | I | 活动元信息可见；启动会议/观看未实现 |
 | 点名、签到及其记录 | I | 手册入口；不自动签到或伪造出勤 |
 | 抢答、随堂测试、教学反馈、问卷 | I | 手册/当前导航入口；不等同于课后 exam |
 | 讨论、回复、点赞 | I | 手册入口；尚未实现发布/互动 |
 | 成绩、学习分析 | I | 手册入口；专门统计 API 未实现 |
 | 课程 AI 学伴、知识图谱 | I | 手册/当前页面入口；无 API 验收 |
-| 每日检查与定时开放检查 | I | 基础 scan 已有；本阶段不创建调度任务 |
+| 每日检查与定时开放检查（`watch`） | R | `watch`（`watch_snapshot()` + `summarize_watch_changes()`）；原子写状态文件对比新小测/新开放小测/新作业/新公告；不自动创建调度，不无人确认自动作答/提交计分测验 |
 
 ## 实际接口契约
 
 - POST `/api/my-courses`：`page,page_size,fields,conditions`；返回 courses 与分页。
 - GET `/api/courses/{id}/{modules|activities|bulletins|exams}`：各自返回同名集合。
 - GET `/api/courses/{id}/homework-activities`：homework_activities 与分页。
+- GET `/api/course/{id}/enrollments`：返回 `enrollments` 数组（含 `user.name`、`user.user_no`、`user.email` 与 `roles`）。
 - GET `/api/activities/{id}`：根活动对象；正文在 data.description。
 - GET `/api/activities/{id}/students/{当前uid}/submission_list`：list。
 - GET `/api/exams/{id}`：元信息；`/submissions`：个人记录；

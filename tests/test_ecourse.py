@@ -323,3 +323,68 @@ def test_ecourse_skill_layout():
     assert (root / "SKILL.md").read_text(encoding="utf-8").startswith("---\nname: skd-ecourse\n")
     assert "$skd-ecourse" in (root / "agents/openai.yaml").read_text(encoding="utf-8")
     assert (root / "scripts/ecourse.py").exists()
+
+
+def test_enrollments_and_role_filter(client):
+    client.session.request.return_value = response({
+        "enrollments": [
+            {"id": 1, "user_id": 10, "roles": ["student"], "user": {"id": 10, "name": "Alice", "user_no": "20230001", "email": "alice@shanghaitech.edu.cn", "comment": ""}},
+            {"id": 2, "user_id": 20, "roles": ["instructor"], "user": {"id": 20, "name": "Prof", "user_no": "100001", "email": "prof@shanghaitech.edu.cn", "comment": ""}},
+        ]
+    })
+    all_members = client.enrollments(99)
+    assert len(all_members) == 2
+    assert all_members[0]["email"] == "alice@shanghaitech.edu.cn"
+    students = client.enrollments(99, role="student")
+    assert [m["name"] for m in students] == ["Alice"]
+
+
+def test_cli_members_by_query_and_ambiguous(capsys):
+    fake_ec = Mock()
+    fake_ec.courses.return_value = [
+        {"id": 1, "name": "Course A", "course_code": "CA101", "semester": {"name": "2026-1"}},
+        {"id": 2, "name": "Course B", "course_code": "CA102", "semester": {"name": "2026-1"}},
+    ]
+    with patch("skd_login_components.ecourse_cli.SKDLoginClient"), patch(
+        "skd_login_components.ecourse_cli.EcourseClient", return_value=fake_ec
+    ):
+        assert main(["members", "--course-query", "CA"]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "ambiguous"
+
+    fake_ec.courses.return_value = [
+        {"id": 1, "name": "Course A", "course_code": "CA101", "semester": {"name": "2026-1"}}
+    ]
+    fake_ec.enrollments.return_value = [{"name": "Alice", "email": "alice@shanghaitech.edu.cn", "roles": ["student"]}]
+    with patch("skd_login_components.ecourse_cli.SKDLoginClient"), patch(
+        "skd_login_components.ecourse_cli.EcourseClient", return_value=fake_ec
+    ):
+        assert main(["members", "--course-query", "CA101", "--role", "student"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "ok" and out["members"][0]["name"] == "Alice"
+
+
+def test_cli_watch_initializes_then_detects_new_quiz_without_mutating(tmp_path, capsys):
+    state = tmp_path / "watch_state.json"
+    snap1 = {"schema": "skd-ecourse-snapshot-v1", "course_ids": [1], "items": [
+        {"key": "quiz:10", "kind": "quiz", "id": 10, "title": "Quiz 1", "availability": "not_open"}
+    ]}
+    snap2 = {"schema": "skd-ecourse-snapshot-v1", "course_ids": [1], "items": [
+        {"key": "quiz:10", "kind": "quiz", "id": 10, "title": "Quiz 1", "availability": "open"},
+        {"key": "quiz:11", "kind": "quiz", "id": 11, "title": "Quiz 2", "availability": "open"},
+    ]}
+    fake_ec = Mock()
+    fake_ec.watch_snapshot.side_effect = [snap1, snap2]
+    with patch("skd_login_components.ecourse_cli.SKDLoginClient"), patch(
+        "skd_login_components.ecourse_cli.EcourseClient", return_value=fake_ec
+    ):
+        assert main(["watch", "--state-file", str(state), "--kinds", "quiz"]) == 0
+        first = json.loads(capsys.readouterr().out)
+        assert first["initialized"] is True and first["has_changes"] is False
+
+        assert main(["watch", "--state-file", str(state), "--kinds", "quiz"]) == 0
+        second = json.loads(capsys.readouterr().out)
+        assert second["initialized"] is False and second["has_changes"] is True
+        assert [q["id"] for q in second["new_quizzes"]] == [11]
+        assert [q["id"] for q in second["newly_opened_quizzes"]] == [10]
+    fake_ec.begin_quiz.assert_not_called()
+    fake_ec.submit.assert_not_called()
