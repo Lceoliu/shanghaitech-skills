@@ -1,4 +1,5 @@
 [
+  {"id":"genai","name":"GenAI","aliases":["Gen AI","GenAI平台","GenAI 平台","GenAI API","生成式人工智能平台","AI对话","AI 对话","文本对话","genai.shanghaitech.edu.cn"],"auth":"ids","status":"packaged","skill":"skd-genai","reads":["models","model_notice"],"writes":["chat","follow_up","local_chat_completions"]},
   {"id":"blackboard","name":"Blackboard","aliases":["BB","eLearning","elearning.shanghaitech.edu.cn"],"auth":"ids","status":"packaged","skill":"skd-blackboard-content","reads":["courses","assignments","deadlines","attachments"],"submission_skill":"skd-assignment-submit"},
   {"id":"piazza","name":"Piazza","aliases":["piazza.com"],"auth":"account","status":"packaged","skill":"skd-piazza-content","reads":["courses","announcements","posts"]},
   {"id":"ecourse","name":"E 云课堂","aliases":["E云课堂","E云","ecourse.shanghaitech.edu.cn"],"auth":"ids","status":"packaged","skill":"skd-ecourse","reads":["courses","announcements","deadlines","submissions","quiz_availability","attachments"],"submission_skill":"skd-ecourse"},

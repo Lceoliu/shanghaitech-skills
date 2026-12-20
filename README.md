@@ -1,6 +1,6 @@
 # 上科大 Skills（`shanghaitech-skills`）
 
-把上海科技大学常见的校园平台、EPAN 网盘挂载和校邮收发收进同一个仓库，既提供 Python/CLI 工具，也提供给 AI Agent 用的 19 个 Skills。
+把上海科技大学常见的校园平台、EPAN 网盘挂载和校邮收发收进同一个仓库，既提供 Python/CLI 工具，也提供给 AI Agent 用的 20 个 Skills。
 
 [安装 Skills](agent/README.md#安装) · [配置账号](agent/docs/install.md#首次配置账号) · [EPAN 手册](agent/docs/epan-guide.md) · [平台清单](agent/skills/skd-campus/references/platforms.json) · [架构说明](agent/docs/architecture.md)
 
@@ -21,7 +21,7 @@ python -m skd_login.accounts status
 
 日常只需要提供两套账密：
 
-- **IDS 学号 + 密码**（`ids/default`）：EAMS 教务、Blackboard、E 云课堂、EPAN 网盘、eGate、OA 全都复用这一套。
+- **IDS 学号 + 密码**（`ids/default`）：EAMS 教务、Blackboard、E 云课堂、EPAN 网盘、GenAI、eGate、OA 全都复用这一套。
 - **校邮账号 + 密码**（`campus-mail/default`）：只有校邮的网页/IMAP 密码跟 IDS 不一样，使用学校要求的客户端专用密码（若本机已有 `edge-email`，也可直接绑定而不用再配 IMAP 密码）。
 
 其他平台不用操心：
@@ -43,9 +43,20 @@ python agent/scripts/install_skills.py --target codex
 
 装好后可以直接问 Agent「查一下 EAMS 这学期课表」「这两周还有什么作业没交」「去 EPAN 共享空间找讲义」。
 
+### 用上科大 GenAI 跑本机 Agent
+
+已有 IDS 档案和 Chrome 时，在仓库根目录运行：
+
+```powershell
+python -m pip install -e ".[accounts,genai]"
+python agent/skills/skd-genai/scripts/openai_api.py --run python my_agent.py
+```
+
+把 `python my_agent.py` 换成你的 Agent 启动命令。它会收到本机地址、临时密钥和默认模型 `DeepSeek-V4.1-Flash`。支持 [OpenAI Chat Completions 文本接口](agent/docs/api-contracts.md#genai)，不需要把学校密码交给 Agent。
+
 ## 完整功能总表
 
-仓库目前收录 **13 个平台 + 4 个通用入口 + 2 个底层开发 Skill = 19 个 Skills**，按 6 大类整理如下：
+仓库目前收录 **14 个平台 + 4 个通用入口 + 2 个底层开发 Skill = 20 个 Skills**，按 6 大类整理如下：
 
 ### 1. 总入口与跨平台汇总
 
@@ -80,10 +91,11 @@ python agent/scripts/install_skills.py --target codex
 
 详细用法和排障见 [EPAN 实用手册](agent/docs/epan-guide.md)。
 
-### 5. 校园办事、校邮与通讯录
+### 5. 校园办事、校邮、通讯录与 GenAI
 
 | 功能 | Skill | 能做什么 | 使用说明 |
 | --- | --- | --- | --- |
+| GenAI 文本对话 | [`skd-genai`](agent/skills/skd-genai/SKILL.md) | 查模型、指定模型提问、连续追问，或给本机 Agent 提供 OpenAI 兼容文本接口 | 复用 IDS，另装 GenAI 依赖；部分模型会扣额度或将数据送出校外 |
 | 上科大校邮 | [`skd-campus-mail`](agent/skills/skd-campus-mail/SKILL.md) | 搜邮件、看正文/收件人/附件列表；绑定 `edge-email` 后可下载附件、起草、回复、回复全部、转发、发信、打标签和移动 | 没绑 `edge-email` 时走官方只读 IMAP |
 | eGate 服务大厅与活动 | [`skd-egate`](agent/skills/skd-egate/SKILL.md) | 查服务目录与官方入口、形策本学期与累计次数、已参加活动；提供请假/办件进度与图书馆讨论室预约网页指引 | 请假审批和讨论室预约走登录后网页，不代办 |
 | OA 通讯录 | [`skd-oa`](agent/skills/skd-oa/SKILL.md) | 按姓名和部门查办公联系方式 | 走浏览器会话或指定的授权 CSV，不含审批 |
@@ -107,7 +119,7 @@ python agent/scripts/install_skills.py --target codex
 | `skd_login` / E 云课堂 | CAS 登录、会话复用、课程扫描、附件、作业与练习提交 | 定时巡检、按实验归档、照片转 PDF 等个人脚本 |
 | `edge-email` | 校邮 Skill 对已有 `edge-email` 服务的调用封装 | 后台 IMAP 同步、SQLite 归档、SMTP、REST/MCP 服务和网页界面 |
 | `course_auto_select` | **未接入**（本仓库只能查课表和评课，不能选课） | 自动选课工作台、浏览器扩展和 Manager/Worker 调度 |
-| Better SKD / NextDDL | 课程号关联、跨平台 DDL 汇总、快照导入和 ICS 导出 | 校园地图、论坛、教师库、个人计划、消息推送、文件/知识库同步、GenAI 代理等 |
+| Better SKD / NextDDL | 课程号关联、跨平台 DDL 汇总、快照导入和 ICS 导出 | 校园地图、论坛、教师库、个人计划、消息推送、文件/知识库同步、GenAI 代理服务等 |
 
 ## 文档导航
 

@@ -8,6 +8,8 @@
 python -m pip install -e ".[accounts]" -e ./packages/skd-login-components -e ./packages/skd-epan
 ```
 
+使用 [GenAI 文本对话](../skills/skd-genai/SKILL.md) 时，把 `.[accounts]` 换成 `.[accounts,genai]`，默认使用本机 Chrome。其他平台不需要 Playwright。
+
 如果只需要最小化的 CAS/EAMS 登录核心，不装校园服务组件和 EPAN：
 
 ```powershell
@@ -42,7 +44,7 @@ python -m skd_login.accounts setup
 
 `setup` 会依次引导你配两套账号：
 
-1. **IDS 统一身份认证（`ids/default`）**：EAMS 教务、Blackboard、E 云课堂、EPAN 网盘、eGate、OA 全都用这一套。
+1. **IDS 统一身份认证（`ids/default`）**：EAMS 教务、Blackboard、E 云课堂、EPAN 网盘、GenAI、eGate、OA 全都用这一套。
 2. **上科大校邮（`campus-mail/default`）**：只有校邮的网页/IMAP 密码跟 IDS 不同。请按[学校 IMAP 手册](https://it.shanghaitech.edu.cn/2025/0619/c13047a1112015/page.htm)生成客户端专用密码后再填。
 
 如果暂时不想配校邮，可以直接回车跳过，或者加 `--skip-mail`：

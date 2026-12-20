@@ -15,7 +15,7 @@
 `agent/` 下面放的是面向 AI Agent 的内容和配套脚本：
 
 - `agent/docs/`：使用说明、安全规则、接口约定、测试方式和 EPAN 手册。
-- `agent/skills/`：19 个可安装的 Skill 目录（含 4 个通用入口、13 个平台 Skill、2 个底层开发 Skill）。
+- `agent/skills/`：20 个可安装的 Skill 目录（含 4 个通用入口、14 个平台 Skill、2 个底层开发 Skill）。
 - `agent/scripts/`：`install_skills.py`（安装 Skill）和 `validate_skill_layout.py`（校验文档与清单结构）。
 
 ## `skd-campus` 清单路由

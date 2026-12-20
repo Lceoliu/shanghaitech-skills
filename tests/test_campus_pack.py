@@ -18,14 +18,14 @@ def run(script: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
-def test_catalog_covers_all_thirteen_platforms():
+def test_catalog_covers_all_platforms():
     result = run(ROUTE, "--list")
     assert result.returncode == 0, result.stderr
     catalog = json.loads(result.stdout)
-    assert len(catalog) == 13
+    assert len(catalog) == 14
     assert {item["id"] for item in catalog} == {
         "blackboard", "piazza", "ecourse", "campus-mail", "egate", "eams",
-        "coursebench", "gradescope", "oj", "opensist", "oa", "itechx", "epan",
+        "coursebench", "gradescope", "oj", "opensist", "oa", "itechx", "epan", "genai",
     }
     for item in catalog:
         if item["status"] == "packaged":
@@ -37,6 +37,9 @@ def test_catalog_covers_all_thirteen_platforms():
 def test_known_platform_aliases_dont_execute_tools():
     for alias, name, status in (
         ("上科大 Blackboard", "blackboard", "packaged"),
+        ("上科大 GenAI", "genai", "packaged"),
+        ("https://genai.shanghaitech.edu.cn/dialogue", "genai", "packaged"),
+        ("上科大 AI 对话", "genai", "packaged"),
         ("上海科技大学的 E 云课堂", "ecourse", "packaged"),
         ("https://coursebench.geekpie.club/", "coursebench", "packaged"),
         ("上海科技大学邮箱", "campus-mail", "packaged"),

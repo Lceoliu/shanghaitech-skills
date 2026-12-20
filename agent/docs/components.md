@@ -95,4 +95,5 @@ hits = client.search("slides", mode="fulltext", space="self", limit=20)
 
 - `skd-deadlines` 复用本仓库的 `DeadlineItem` 与 ICS 渲染，把 E 云课堂、Blackboard、Gradescope、Hydro 与选定的本地 NextDDL 快照合并（旧快照里由状态反推的提交布尔值不可直接当真）。
 - `skd-course-hub` 参考课程号规范化规则，把 CourseBench 与 iTechX 的公开查询结果挂到课程快照上。
+- `skd-genai` 使用 GenAI 官方网页对话，与 Better SKD 的代理、计费和图片服务无关。
 - 校园地图、论坛、教师库、消息推送、知识库同步、GenAI 代理、代评教与自动选课都不在本仓库范围内。
