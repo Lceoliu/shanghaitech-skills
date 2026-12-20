@@ -39,12 +39,32 @@ class Account:
     password: str = field(repr=False)
 
 
+def _windows_local_appdata() -> Path | None:
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders",
+        ) as key:
+            value, _ = winreg.QueryValueEx(key, "Local AppData")
+        if isinstance(value, str) and value.strip():
+            return Path(value.strip())
+    except OSError:
+        pass
+    env_local = os.environ.get("LOCALAPPDATA")
+    return Path(env_local) if env_local else None
+
+
 def _accounts_root() -> Path:
     location = os.environ.get("SKD_ACCOUNTS_DIR")
     if location:
         return Path(location).expanduser()
-    if sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
-        return Path(os.environ["LOCALAPPDATA"]) / "ShanghaiTechSkills" / "accounts"
+    win_local = _windows_local_appdata()
+    if win_local is not None:
+        return win_local / "ShanghaiTechSkills" / "accounts"
     return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "shanghaitech-skills" / "accounts"
 
 

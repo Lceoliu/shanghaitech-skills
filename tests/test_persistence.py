@@ -94,7 +94,9 @@ def test_load_credentials_from_env_missing(monkeypatch) -> None:
         load_credentials_from_env()
 
 
-def test_ensure_credentials_fallback_to_env(monkeypatch) -> None:
+def test_ensure_credentials_fallback_to_env(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("SKD_ACCOUNTS_DIR", str(tmp_path / "empty_accounts"))
+    monkeypatch.delenv("SKD_IDS_PROFILE", raising=False)
     monkeypatch.setenv("SKD_USERNAME", "env_user")
     monkeypatch.setenv("SKD_PASSWORD", "env_pass")
     client = SKDLoginClient()  # no username/password/credential_path
@@ -103,7 +105,9 @@ def test_ensure_credentials_fallback_to_env(monkeypatch) -> None:
     assert client.password == "env_pass"
 
 
-def test_ensure_credentials_raises_when_nothing(monkeypatch) -> None:
+def test_ensure_credentials_raises_when_nothing(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("SKD_ACCOUNTS_DIR", str(tmp_path / "empty_accounts"))
+    monkeypatch.delenv("SKD_IDS_PROFILE", raising=False)
     monkeypatch.delenv("SKD_USERNAME", raising=False)
     monkeypatch.delenv("SKD_PASSWORD", raising=False)
     client = SKDLoginClient()

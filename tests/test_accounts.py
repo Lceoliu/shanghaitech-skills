@@ -145,3 +145,11 @@ def test_list_configured_accounts_resilient_when_vault_unavailable(store, monkey
     assert len(rows) == 1
     assert rows[0]["provider"] == "ids"
     assert rows[0]["has_secret"] is False
+
+
+def test_accounts_root_prefers_windows_shell_folder_over_redirected_localappdata(monkeypatch, tmp_path):
+    monkeypatch.delenv("SKD_ACCOUNTS_DIR", raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "redirected"))
+    real_local = tmp_path / "real_local"
+    monkeypatch.setattr(accounts, "_windows_local_appdata", lambda: real_local)
+    assert accounts._accounts_root() == real_local / "ShanghaiTechSkills" / "accounts"

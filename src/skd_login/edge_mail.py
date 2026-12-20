@@ -25,6 +25,12 @@ DRAFT_FIELDS = ("to", "cc", "bcc", "subject", "body_text", "attachments", "reply
 def binding_path():
     if os.environ.get("SKD_MAIL_EDGE_BINDING"):
         return Path(os.environ["SKD_MAIL_EDGE_BINDING"]).expanduser()
+    if sys.platform == "win32":
+        from .accounts import _windows_local_appdata
+
+        win_local = _windows_local_appdata()
+        if win_local is not None:
+            return win_local / "ShanghaiTechSkills" / "mail-edge-client.path"
     if os.environ.get("LOCALAPPDATA"):
         return Path(os.environ["LOCALAPPDATA"]) / "ShanghaiTechSkills" / "mail-edge-client.path"
     return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "shanghaitech-skills" / "mail-edge-client.path"
