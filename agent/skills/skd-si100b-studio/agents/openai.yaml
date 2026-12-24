@@ -1,0 +1,4 @@
+interface:
+  display_name: "SI100B Studio"
+  short_description: "查看 SI100B 小组实验、对比验证指标，授权后训练及测试 ONNX 兼容性"
+  default_prompt: "用 $skd-si100b-studio 比较我组最近两次同数据集实验的最佳验证 Macro-F1，先不要排队。"

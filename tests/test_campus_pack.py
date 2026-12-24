@@ -22,10 +22,10 @@ def test_catalog_covers_all_platforms():
     result = run(ROUTE, "--list")
     assert result.returncode == 0, result.stderr
     catalog = json.loads(result.stdout)
-    assert len(catalog) == 15
+    assert len(catalog) == 16
     assert {item["id"] for item in catalog} == {
         "blackboard", "piazza", "ecourse", "campus-mail", "egate", "eams",
-        "coursebench", "gradescope", "oj", "opensist", "oa", "itechx", "epan", "replay", "genai",
+        "coursebench", "gradescope", "oj", "opensist", "oa", "itechx", "epan", "replay", "genai", "si100b-studio",
     }
     for item in catalog:
         if item["status"] == "packaged":
@@ -48,6 +48,8 @@ def test_known_platform_aliases_dont_execute_tools():
         ("https://coursebench.geekpie.club/", "coursebench", "packaged"),
         ("上海科技大学邮箱", "campus-mail", "packaged"),
         ("https://oa.shanghaitech.edu.cn/wui/main.jsp", "oa", "packaged"),
+        ("上科大 SI100B Studio", "si100b-studio", "packaged"),
+        ("EmotionBench", "si100b-studio", "packaged"),
         ("Hydro", "oj", "packaged"),
         ("OpenSIST", "opensist", "packaged"),
         ("形策", "egate", "packaged"),
@@ -88,3 +90,11 @@ def test_installed_pack_contains_runnable_router_and_preserves_local_extras(tmp_
     result = run(installed_router, "--platform", "Piazza")
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["skill"] == "skd-piazza-content"
+
+    result = run(installed_router, "--platform", "SI100B")
+    studio = json.loads(result.stdout)
+    assert (studio["skill"], studio["auth"]) == ("skd-si100b-studio", "agent_token")
+    assert run(tmp_path / studio["skill"] / "scripts/studio.py", "--help").returncode == 0
+    result = run(installed_router, "--platform", "SI100B", "--action", "submit")
+    assert result.returncode == 2
+    assert json.loads(result.stdout)["status"] == "unsupported"

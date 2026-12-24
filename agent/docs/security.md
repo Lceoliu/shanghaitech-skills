@@ -15,6 +15,7 @@
   - `ids`（统一身份认证）：仅用于明确支持校内 IDS 登录的服务（EAMS、Blackboard、E 云课堂、课程回放 ELRC、EPAN 网盘、GenAI、eGate、OA）。
   - `campus-mail`（上科大校邮）：存官方 IMAP 客户端专用密码（或绑定本机 `edge-email`）。若通过 `campus_mail.py setup-imap` 辅助生成专用密码，原来的网页登录密码会备份到独立的 `campus-mail-web` 档案，同样保存在系统凭据库里。
 - **校外/独立课程账号**：
+  - SI100B Studio 使用课程首页签发的短期令牌，独立保存在系统凭据库中，不复用 IDS、Cookie 或课程密码。训练和兼容性测试需逐次确认；禁止代交正式评测。
   - Piazza、Gradescope、Hydro OJ 各自使用独立的本地配置，Hydro 还会把 `--profile` 绑定到指定的 HTTPS 实例地址。
   - **绝对不要拿 IDS 或校邮密码去尝试登录校外站点或独立课程站。**
 - **公开与快照来源**：
