@@ -114,6 +114,27 @@ def test_train_preview_then_single_post(cli, context):
     assert request.call_args_list == [call("context"), call("context"), call("jobs", "POST", body)]
 
 
+def test_custom_preview_matches_worker_without_sending_extra_fields(cli, context):
+    body = dict(environment_id="env", name="custom", kind="train", dataset="devset-v1",
+                folder="/workspace/emotion", entry="example_train.py",
+                args='--epochs 4 --input-size 48 --channels 1 --data-dir "/home/runner/my data"')
+    request = Mock(side_effect=[context, context, {"id": "queued"}])
+    preview = cli.execute(request, "train", dict(body, confirm=False))
+    assert preview["studio"] == {"epochs": 4, "input_size": 48, "input_channels": 1}
+    request.assert_called_once_with("context")
+    cli.execute(request, "train", dict(body, confirm=True))
+    assert request.call_args_list[-1] == call("jobs", "POST", body)
+
+
+@pytest.mark.parametrize("args", ["--channels=1", "--epochs 20 --epochs 50", "--input-size", "--epochs x"])
+def test_ambiguous_metadata_never_posts(cli, context, args):
+    request = Mock(return_value=context)
+    with pytest.raises(SystemExit):
+        cli.execute(request, "train", dict(environment_id="env", dataset="devset-v1",
+                                           folder="/workspace", entry="a.py", args=args, confirm=True))
+    request.assert_called_once_with("context")
+
+
 @pytest.mark.parametrize("problem", ["readonly", "paused", "offline", "not_ready", "different_group", "dataset"])
 def test_blocked_training_does_not_post(cli, context, problem):
     env = context["environments"][0]

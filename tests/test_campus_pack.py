@@ -95,6 +95,9 @@ def test_installed_pack_contains_runnable_router_and_preserves_local_extras(tmp_
     studio = json.loads(result.stdout)
     assert (studio["skill"], studio["auth"]) == ("skd-si100b-studio", "agent_token")
     assert run(tmp_path / studio["skill"] / "scripts/studio.py", "--help").returncode == 0
+    for filename in ("studio_adapter.py", "example_train.py", "export_onnx.py"):
+        assert (tmp_path / studio["skill"] / "assets" / filename).is_file()
+    assert (tmp_path / studio["skill"] / "references/training-contract.md").is_file()
     result = run(installed_router, "--platform", "SI100B", "--action", "submit")
     assert result.returncode == 2
     assert json.loads(result.stdout)["status"] == "unsupported"

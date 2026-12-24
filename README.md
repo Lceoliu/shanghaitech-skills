@@ -52,7 +52,7 @@
 
 **Agent：** 最佳验证 Macro-F1 从第 19 轮的 0.54 提升到第 23 轮的 0.57，增加了 **3 个百分点**。这是验证集结果，不是排行榜成绩。没有启动新任务。
 
-[只安装 SI100B Skill](agent/skills/skd-si100b-studio/references/usage.md#首次连接) · [查看课程平台源码](https://github.com/Lceoliu/SI100B_EmotionBench)
+[只安装 SI100B Skill](agent/skills/skd-si100b-studio/references/usage.md#首次连接) · [接入自己的训练代码](agent/skills/skd-si100b-studio/references/training-contract.md) · [CKPT 转 ONNX](agent/skills/skd-si100b-studio/references/onnx-submission.md) · [查看课程平台源码](https://github.com/Lceoliu/SI100B_EmotionBench)
 
 ## 快速上手（懒人版）
 
