@@ -5,6 +5,7 @@ from getpass import getpass
 from http.client import HTTPException, HTTPSConnection
 import json
 from pathlib import Path
+import shlex
 import ssl
 import sys
 from urllib.parse import quote, urlsplit
@@ -94,6 +95,24 @@ def compare(rows):
     raise SystemExit("最近完成的训练还没有同数据集、带最佳验证 Macro-F1 的对照实验。")
 
 
+def training_spec(arguments):
+    """Match the metadata parser used by Studio jobs, not the student's argparse."""
+    try:
+        tokens = shlex.split(arguments)
+    except ValueError as exc:
+        raise SystemExit(f"训练参数的引号不匹配：{exc}") from exc
+    spec = {}
+    for flag, key, default in (("--epochs", "epochs", 30), ("--input-size", "input_size", 112),
+                               ("--channels", "input_channels", 3)):
+        if any(token.startswith(flag + "=") for token in tokens) or tokens.count(flag) > 1:
+            raise SystemExit(f"{flag} 请只写一次，参数名和值用空格分隔，避免平台记录错误。")
+        try:
+            spec[key] = int(tokens[tokens.index(flag) + 1]) if flag in tokens else default
+        except (IndexError, ValueError) as exc:
+            raise SystemExit(f"{flag} 后应为整数。") from exc
+    return spec
+
+
 def execute(request, command, args):
     if command == "compare":
         return compare(request("jobs")["rows"])
@@ -121,6 +140,9 @@ def execute(request, command, args):
         if not any(e["id"] == args["environment_id"] and e["state"] == "ready" and e["online"]
                    for e in context["environments"]):
             raise SystemExit("请先在网页准备本组在线且 ready 的环境。")
+        spec = training_spec(args["args"])
+        if not args["folder"] and args["entry"] != "train.py":
+            raise SystemExit("自定义入口须指定 --folder /workspace 或其子目录。")
         path, payload = "jobs", args
     elif command == "dry-run":
         model = next((m for m in request("models")["rows"] if m["id"] == args["model_id"]), None)
@@ -132,8 +154,11 @@ def execute(request, command, args):
     else:
         raise SystemExit("不支持的操作。")
     if not confirm:
-        return {"preview": True, "group": context["group"], "allow_training": context["allow_training"],
-                "action": command, "payload": payload}
+        preview = {"preview": True, "group": context["group"], "allow_training": context["allow_training"],
+                   "action": command, "payload": payload}
+        if command == "train":
+            preview["studio"] = spec
+        return preview
     return request(path, "POST", payload)
 
 
@@ -141,7 +166,7 @@ def main():
     parser = argparse.ArgumentParser(description="上科大 SI100B Studio · 学生实验助手")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("connect", help="本人在交互终端绑定临时令牌")
-    p.add_argument("--bundle", type=Path, help="可选：课程首页下载的 ZIP，仅使用其中的公开证书")
+    p.add_argument("--bundle", type=Path, help="可选：课程方提供的 ZIP，仅使用其中的公开证书")
     for name, help_text in (
         ("disconnect", "撤销并清除本机授权"), ("context", "权限、环境、数据集与额度"),
         ("jobs", "本组实验"), ("models", "本组模型"), ("compare", "比较同一数据集最近两次成功实验"),
