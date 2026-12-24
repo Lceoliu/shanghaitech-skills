@@ -110,6 +110,10 @@ python -m skd_login.accounts check hydro --profile COURSE
 python -m skd_login.accounts forget piazza
 ```
 
+### SI100B Studio（按需）
+
+不用为这门课配置 IDS。进入 `agent/skills/skd-si100b-studio` 后，本人在终端运行 `python -X utf8 scripts/studio.py connect`，按提示输入课程 HTTPS 根地址和首页签发的短期令牌。只装这个 Skill、课程证书、训练预览和撤销方式见[连接指南](../skills/skd-si100b-studio/references/usage.md)。
+
 ### 其他补充
 
 - **多套 IDS 档案**：默认读取 `ids/default`；如果配了多个 IDS 档案，可以用环境变量 `SKD_IDS_PROFILE` 指定。

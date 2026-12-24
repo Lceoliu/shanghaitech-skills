@@ -2,7 +2,7 @@
 
 ## 一站式解决你的所有需求
 
-把上海科技大学常见的校园平台、课程回放、GenAI 对话、EPAN 网盘和邮件收发统一为提供给 AI Agent 用的 22 个 Skills。当别人还在打开各个网页寻找信息的时候，你只需要给自己的 AI Agent 工具提出要求并坐等任务完成。
+把上海科技大学常见的校园平台、课程回放、GenAI 对话、EPAN 网盘和邮件收发统一为提供给 AI Agent 用的 23 个 Skills。当别人还在打开各个网页寻找信息的时候，你只需要给自己的 AI Agent 工具提出要求并坐等任务完成。
 
 [安装 Skills](agent/README.md#安装) · [配置账号](agent/docs/install.md#首次配置账号) · [EPAN 手册](agent/docs/epan-guide.md) · [平台清单](agent/skills/skd-campus/references/platforms.json) · [架构说明](agent/docs/architecture.md)
 
@@ -46,6 +46,14 @@
 
 [▶ 观看演示（1 分 47 秒，1080p）](docs/media/shanghaitech-skills.mp4) · 网页界面中的个人信息和课程内容已替换为示例数据。
 
+### 4. SI100B 的模型真的进步了吗？
+
+> **我：** 比较我们组最近两次 FER2013 训练。先别跑新实验。
+
+**Agent：** 最佳验证 Macro-F1 从第 19 轮的 0.54 提升到第 23 轮的 0.57，增加了 **3 个百分点**。这是验证集结果，不是排行榜成绩。没有启动新任务。
+
+[只安装 SI100B Skill](agent/skills/skd-si100b-studio/references/usage.md#首次连接) · [查看课程平台源码](https://github.com/Lceoliu/SI100B_EmotionBench)
+
 ## 快速上手（懒人版）
 
 复制下面这段话发给你的 Agent 就行。
@@ -86,7 +94,7 @@ python agent/scripts/install_skills.py --target codex</code></pre>
 
 ## 完整功能总表
 
-**15 个平台 + 5 个通用入口 + 2 个底层开发 Skill，共 22 个 Skills。** 各项功能对应的 Skill、使用条件和限制见[功能详表](agent/docs/features.md)。
+**16 个平台 + 5 个通用入口 + 2 个底层开发 Skill，共 23 个 Skills。** 各项功能对应的 Skill、使用条件和限制见[功能详表](agent/docs/features.md)。
 
 | 平台 | 内容 | 是否支持 |
 | --- | --- | :---: |
@@ -101,6 +109,7 @@ python agent/scripts/install_skills.py --target codex</code></pre>
 | ELRC 课程回放 | 找某节课、截取音视频、查看或生成转写 | ✅ |
 | Piazza | 搜索课程公告、讨论帖和师生回复 | ✅ |
 | Gradescope | 查作业状态、提交 PDF 或代码、核对题目页码 | ✅ |
+| [SI100B Studio](agent/skills/skd-si100b-studio/SKILL.md) | 比较小组实验、查日志和报告，确认后启动训练或 ONNX 兼容性测试 | ✅ |
 | Hydro OJ | 查题单、进度和截止时间，提交源码 | ✅ |
 | 上科大校邮 | 搜邮件、看正文；绑定 `edge-email` 后可下载附件、回复和发信 | ✅ |
 | EPAN 网盘 | 搜文件、批量上传下载、同步、恢复历史版本、Windows 挂盘 | ✅ |

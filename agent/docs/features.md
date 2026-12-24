@@ -2,7 +2,7 @@
 
 [返回首页总表](../../README.md#完整功能总表) · [安装与账号配置](install.md)
 
-仓库目前收录 **15 个平台 + 5 个通用入口 + 2 个底层开发 Skill = 22 个 Skills**，按 6 大类整理如下：
+仓库目前收录 **16 个平台 + 5 个通用入口 + 2 个底层开发 Skill = 23 个 Skills**，按 6 大类整理如下：
 
 ### 1. 总入口与跨平台汇总
 
@@ -29,6 +29,7 @@
 | 统一作业提交与回执核对 | [`skd-assignment-submit`](../skills/skd-assignment-submit/SKILL.md) | 处理 Blackboard 附件、Gradescope PDF 题页映射/代码、Hydro 源码提交 | 先核对目标与文件，确认后提交并查新回执；E 云课堂走它自己的提交流程 |
 | Piazza（按需选配） | [`skd-piazza-content`](../skills/skd-piazza-content/SKILL.md) | 搜公告、帖子和师生回复，导出讨论文本 | 独立账号，只读不发帖 |
 | Gradescope（按需选配） | [`skd-gradescope`](../skills/skd-gradescope/SKILL.md) | 查课程、作业、截止时间和列表提交状态 | 独立账号；列表不含完整批改反馈 |
+| SI100B Studio | [`skd-si100b-studio`](../skills/skd-si100b-studio/SKILL.md) | 查小组实验和验证指标、比较模型、查评测报告，预览后按需排队训练或测试 ONNX 兼容性 | [独立安装与连接](../skills/skd-si100b-studio/references/usage.md)；默认只读，不代交正式评测 |
 | Hydro OJ（按需选配） | [`skd-hydro`](../skills/skd-hydro/SKILL.md) | 查作业常规/最终截止时间、训练题单和进度 | 按课程单独配 HTTPS 实例与账号 |
 
 ### 4. EPAN 校园网盘与本地挂盘
