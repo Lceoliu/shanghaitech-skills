@@ -57,7 +57,7 @@ full = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Lceoliu/skd-login"
+Repository = "https://github.com/Lceoliu/shanghaitech-skills"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -34,14 +34,20 @@ dev = [
   "pytest>=8.0",
 ]
 browser = [
-  "playwright>=1.45",
+  "playwright>=1.51",
+]
+center = [
+  "APScheduler>=3.10,<4",
+  "pypdf>=5",
 ]
 full = [
-  "playwright>=1.45",
+  "playwright>=1.51",
+  "APScheduler>=3.10,<4",
+  "pypdf>=5",
 ]
 
 [project.urls]
-Repository = "https://github.com/Lceoliu/skd-login"
+Repository = "https://github.com/Lceoliu/shanghaitech-skills"
 
 [tool.setuptools.packages.find]
 where = ["src"]

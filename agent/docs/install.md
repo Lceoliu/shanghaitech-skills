@@ -2,13 +2,13 @@
 
 ## 安装 Python 依赖
 
-在仓库根目录执行。平时把全套功能都用上，直接装这三个包（含系统凭据库依赖 `keyring`）：
+使用 Python 3.10 或更高版本，在仓库根目录安装核心登录、系统凭据库、GenAI、校园服务、消息中心和 EPAN：
 
 ```powershell
-python -m pip install -e ".[accounts]" -e ./packages/skd-login-components -e ./packages/skd-epan
+python -m pip install -e ".[accounts,genai]" -e "./packages/skd-login-components[full]" -e ./packages/skd-epan
 ```
 
-使用 [GenAI 文本对话](../skills/skd-genai/SKILL.md) 时，把 `.[accounts]` 换成 `.[accounts,genai]`，默认使用本机 Chrome。校邮 `setup-imap` 另需 Chromium，见下文。
+[GenAI 文本对话](../skills/skd-genai/SKILL.md) 默认使用本机 Chrome；不用时可将 `.[accounts,genai]` 换成 `.[accounts]`。校邮 `setup-imap` 另需 Chromium，见下文。
 
 如果只需要最小化的 CAS/EAMS 登录核心，不装校园服务组件和 EPAN：
 
@@ -28,7 +28,7 @@ python -m pip install -e .
   2. 原版 Whisper：`python -m pip install openai-whisper`
   3. OpenAI 兼容接口：仅在获准上传音频后显式传 `--asr-backend openai-api`。使用 `SKD_ASR_API_KEY` 和可选的 `SKD_ASR_BASE_URL`；两者都未设置时才用 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`。服务地址默认 `https://api.openai.com/v1`，`SKD_ASR_MODEL` 默认 `whisper-1`。GenAI 本机适配器不提供语音转写。
 
-- **校邮 `setup-imap` 辅助生成专用密码**：会打开可见浏览器窗口，需要安装 `playwright` 及 Chromium 浏览器（`python -m pip install playwright` 后执行 `playwright install chromium`）。
+- **校邮 `setup-imap` 辅助生成专用密码**：会打开可见浏览器窗口，上面的 `[full]` 已包含 Playwright，首次使用前执行 `python -m playwright install chromium`。
 
 ## Skills
 
@@ -89,7 +89,7 @@ python agent/skills/skd-campus-mail/scripts/campus_mail.py bind-edge "<现有 cl
 
 ### 按需选配（用到再配）
 
-下面这些是校外或独立课程平台，**平时不用完全不需要配**；某门课真用到了，再单独执行对应命令：
+下面这些是校外或独立课程平台，**平时不用配置**；某门课真用到了，再单独执行对应命令：
 
 ```powershell
 # Piazza（独立账号，只读查帖）
@@ -113,5 +113,5 @@ python -m skd_login.accounts forget piazza
 ### 其他补充
 
 - **多套 IDS 档案**：默认读取 `ids/default`；如果配了多个 IDS 档案，可以用环境变量 `SKD_IDS_PROFILE` 指定。
-- **OA 与 OpenSIST**：OA 在线通讯录直接复用浏览器里的 IDS 登录态，OpenSIST 在线查询复用浏览器里的独立站内登录态（或直接读取你指定的本地快照）；仓库不会把 Python 凭据库里的密码注进浏览器。
+- **OA 与 OpenSIST**：OA 在线通讯录直接复用浏览器里的 IDS 登录态，OpenSIST Skill 只读取你指定的本地快照，站内查询需本人在浏览器完成；仓库不会把 Python 凭据库里的密码注进浏览器。
 - **CourseBench 与 iTechX**：公开站点，免登录，不需要配置任何账号。

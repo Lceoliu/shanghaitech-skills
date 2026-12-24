@@ -10,7 +10,8 @@ from pathlib import Path
 AGENT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = AGENT_ROOT / "skills"
 CATALOG = SOURCE_ROOT / "skd-campus" / "references" / "platforms.json"
-FOUNDATION_SKILLS = ("skd-campus", "skd-login-core", "skd-login-components", "skd-course-hub", "skd-deadlines")
+FOUNDATION_SKILLS = ("skd-campus", "skd-login-core", "skd-login-components", "skd-course-hub",
+                     "skd-deadlines", "skd-campus-center")
 
 TARGET_DIRS = {
     "codex": Path.home() / ".agents" / "skills",
@@ -43,6 +44,8 @@ def main() -> int:
 
     dest_root = args.dest or TARGET_DIRS[args.target]
     names = available if args.skill == "all" else (args.skill,)
+    if args.skill == "skd-campus-center":
+        names += ("skd-campus-mail", "skd-piazza-content")
     for name in names:
         if not (SOURCE_ROOT / name / "SKILL.md").is_file():
             parser.error(f"missing skill source: {SOURCE_ROOT / name}")

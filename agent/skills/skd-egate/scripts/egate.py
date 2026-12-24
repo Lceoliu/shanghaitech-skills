@@ -59,7 +59,7 @@ SERVICE_CARDS = {
 
 def resolve_service_card(name):
     first = fetch_portal_service_catalog(page_number=1, page_size=100)
-    pages = max(1, ((first.total or len(first.services)) + 99) // 100)
+    pages = 1 if not first.total or len(first.services) >= first.total else (first.total + 99) // 100
     choices = set()
     catalog = first
     for page in range(1, pages + 1):

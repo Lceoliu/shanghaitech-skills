@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 BASE_URL = "https://coursebench.org"
 CATALOG_PATH = "/v1/course/all"
-USER_AGENT = "skd-coursebench/0.1 (+https://github.com/Lceoliu/skd-login)"
+USER_AGENT = "skd-coursebench/0.1 (+https://github.com/Lceoliu/shanghaitech-skills)"
 SCORE_FIELDS = ("quality", "workload", "difficulty", "grading")
 TERMS = {1: "秋学期", 2: "春学期", 3: "暑学期"}
 EXCERPT_LENGTH = 800

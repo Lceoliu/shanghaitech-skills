@@ -5,6 +5,8 @@ description: 读、搜和管理上科大校邮。复用已绑定的 edge-email �
 
 # 上科大校邮
 
+Agent 优先用 [统一收件箱](../skd-campus-center/SKILL.md) 的 `center.py mail "关键词" --sender "邮箱或域名" --refresh` 搜正文或 `mail --unread` 查本地新消息；`read ID` 读取已缓存正文。下载附件、查完整历史或写信仍用本脚本，区分本地记录号和原邮件 UID。
+
 用本 Skill 的 `scripts/campus_mail.py`。默认优先使用已配置的 **edge-email**；未配置时用官方只读 IMAP。不因某个后端操作失败而在另一个后端重试。
 
 ## 一次配置

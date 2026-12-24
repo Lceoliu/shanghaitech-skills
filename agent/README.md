@@ -1,8 +1,8 @@
 # 上科大 Agent Pack
 
-这个目录放的是给 AI Agent 用的 **21 个 Skills**、安装校验脚本和开发文档，运行时不会被 Python 包 import。
+这个目录放的是给 AI Agent 用的 **22 个 Skills**、安装校验脚本和开发文档，运行时不会被 Python 包 import。
 
-所有平台、6 大功能分类以及仓库外旧项目的边界，直接看根目录的 [README.md](../README.md)。
+想看使用示例和平台总表，先读[主 README](../README.md)；要找某项功能对应的 Skill、使用条件和限制，见[功能详表](docs/features.md)。
 
 ## 安装
 

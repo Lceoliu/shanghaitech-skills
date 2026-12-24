@@ -34,6 +34,12 @@ def main() -> int:
         return 0
 
     key = platform_key(args.platform)
+    if args.action == "read" and key in {
+        "消息中心", "校园消息中心", "统一收件箱", "消息推送", "消息监测", "校邮全文搜索", "inbox",
+        "知识库", "课程知识库", "校园知识库", "教师库", "教师信息数据库", "导师库", "教师查询", "faculty",
+    }:
+        print(json.dumps({"id": "center", "status": "packaged", "skill": "skd-campus-center"}, ensure_ascii=False))
+        return 0
     if args.action == "read" and key in {"ddl", "作业总览", "跨平台ddl", "跨平台 ddl", "全部ddl", "全部 ddl"}:
         print(json.dumps({"id": "deadlines", "status": "packaged", "skill": "skd-deadlines"}, ensure_ascii=False))
         return 0

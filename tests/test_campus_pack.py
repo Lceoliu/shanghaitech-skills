@@ -38,6 +38,10 @@ def test_known_platform_aliases_dont_execute_tools():
     for alias, name, status in (
         ("上科大 Blackboard", "blackboard", "packaged"),
         ("上科大 GenAI", "genai", "packaged"),
+        ("校园消息中心", "center", "packaged"),
+        ("课程知识库", "center", "packaged"),
+        ("教师信息数据库", "center", "packaged"),
+        ("假期离返校登记", "egate", "packaged"),
         ("https://genai.shanghaitech.edu.cn/dialogue", "genai", "packaged"),
         ("上科大 AI 对话", "genai", "packaged"),
         ("上海科技大学的 E 云课堂", "ecourse", "packaged"),

@@ -19,6 +19,11 @@ session_state.json
 
 # Generated local artifacts
 output/
+*.sqlite3
+*.sqlite3-*
+*.receipt.json
+*.request.json
+*.events.jsonl
 
 # IDE
 .idea/
